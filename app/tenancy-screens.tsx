@@ -337,7 +337,7 @@ export function LeaseScreen({ householdId, onBack, currency }: { householdId: st
         <li className="warn"><span className="when">{fmtDate(lease.endOn)}</span><span className="what" style={{ display: "block" }}><b>{ended ? "Term ended." : "Term ends."}</b></span></li>
       </ul>
     </div>
-    <a className="primary-button" style={{ width: "100%", marginTop: 14, textAlign: "center", textDecoration: "none", boxSizing: "border-box", display: "block" }} href={`/api/households/${householdId}/packet`} target="_blank" rel="noreferrer">Open the move-out packet</a>
+    <a className="primary-button" style={{ width: "100%", marginTop: 14, textDecoration: "none", boxSizing: "border-box" }} href={`/api/households/${householdId}/packet`} target="_blank" rel="noreferrer">Open the move-out packet</a>
     <p className="ledger-note">Issues, notices, letters &amp; photos as one formal document — prints stern on purpose. Editing the lease itself lives in Settings.</p>
   </div>;
 }
