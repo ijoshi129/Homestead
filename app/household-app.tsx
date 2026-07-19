@@ -438,6 +438,9 @@ function HomeScreen({ households, user, pods, activity, onBillDetail, onOpenFrie
     const owedToPayer = (bill.obligations ?? []).reduce((sum, item) => sum + item.amountCents, 0);
     monthShare += bill.payerUserId === user.id ? bill.amountCents - owedToPayer : (bill.obligations ?? []).filter((item) => item.debtorUserId === user.id).reduce((sum, item) => sum + item.amountCents, 0);
   }
+  // Claims other members filed that are waiting on this user's confirm.
+  const claimsToMe = households.flatMap((snapshot) => snapshot.claims.filter((claim) => claim.creditorUserId === user.id));
+  const firstNameOf = (name?: string | null) => (name ?? "").split(/\s+/)[0] || "Someone";
   const lately: Array<{ id: string; billId?: string; title: string; detail: string; when: string }> = activity ? [
     ...activity.bills.map((bill) => ({ id: `b:${bill.id}`, billId: bill.id, title: `${bill.createdByName ?? "Someone"} added ${bill.name} · ${money(bill.amountCents, currency)}`, detail: bill.periodLabel, when: bill.createdAt })),
     ...activity.payments.map((payment) => ({ id: `p:${payment.id}`, billId: payment.billId ?? undefined, title: `${payment.payerUserId === user.id ? "You" : payment.payerName ?? "Someone"} paid ${payment.recipientUserId === user.id ? "you" : payment.recipientName ?? "someone"} ${money(payment.amountCents, currency)}`, detail: payment.billName ? `toward ${payment.billName}` : "payment · confirmed", when: payment.paidAt })),
@@ -454,10 +457,16 @@ function HomeScreen({ households, user, pods, activity, onBillDetail, onOpenFrie
     <div className="grid2">
       <button className="pod butter" onClick={onBills}><span className="v">{money(monthShare, currency)}</span><span className="l">your share · {now.toLocaleDateString(undefined, { month: "long" })}</span></button>
       <button className="pod blush" onClick={onIssues}><span className="v">{pods ? `${pods.openIssues} open` : "—"}</span><span className="l">issue{pods?.openIssues === 1 ? "" : "s"}</span></button>
-      <button className="pod sky" onClick={onTenancy}><span className="v">Lease</span><span className="l">{pods?.lease ? `ends ${new Date(`${pods.lease.endOn}T12:00:00`).toLocaleDateString(undefined, { month: "short", year: "numeric" })}` : "set it up"}</span></button>
+      <button className="pod sky" onClick={() => claimsToMe.length === 1 ? onOpenFriend(claimsToMe[0].debtorUserId) : onPay()}><span className="v">{claimsToMe.length ? `${claimsToMe.length} to confirm` : "All clear"}</span><span className="l">{claimsToMe.length ? `${firstNameOf(claimsToMe[0].debtorName)} says they paid` : "nothing to confirm"}</span></button>
       <button className="pod sage" onClick={onDates}><span className="v">{pods?.nextDeadline ? new Date(`${pods.nextDeadline.date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "Clear"}</span><span className="l">{pods?.nextDeadline ? pods.nextDeadline.title.toLowerCase() : "nothing soon"}</span></button>
     </div>
-    {pods?.leaseProgress && <div className="wide-card"><p className="idl">The lease</p><div className="hb-track"><i style={{ width: `${Math.min(pods.leaseProgress.pct, 100)}%` }} /><b style={{ left: `${Math.min(pods.leaseProgress.pct, 100)}%` }} /></div><div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginTop: 8, color: "var(--muted, #7C8272)", fontWeight: 600 }}><span>day {pods.leaseProgress.day} of {pods.leaseProgress.total}</span><span>{pods.leaseProgress.left} days left</span></div></div>}
+    <button className="wide-card" style={{ width: "100%", textAlign: "left", cursor: "pointer", font: "inherit", color: "inherit", border: 0 }} onClick={onTenancy}>
+      <p className="idl" style={{ display: "flex", justifyContent: "space-between" }}><span>The lease</span><span style={{ color: "var(--green-deep, #5D7A43)" }}>›</span></p>
+      {pods?.leaseProgress ? <>
+        <div className="hb-track"><i style={{ width: `${Math.min(pods.leaseProgress.pct, 100)}%` }} /><b style={{ left: `${Math.min(pods.leaseProgress.pct, 100)}%` }} /></div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginTop: 8, color: "var(--muted, #7C8272)", fontWeight: 600 }}><span>day {pods.leaseProgress.day} of {pods.leaseProgress.total}</span><span>{pods.leaseProgress.left} days left</span></div>
+      </> : <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--muted, #7C8272)", fontWeight: 600 }}>{pods?.lease ? `Runs to ${new Date(`${pods.lease.endOn}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · address, landlord & packet live here` : "Set it up — address, term, landlord, and the move-out packet live here."}</p>}
+    </button>
     <p className="sech">Lately</p>
     {lately.map((item) => <button key={item.id} className="fr-row" style={{ width: "100%" }} disabled={!item.billId} onClick={() => item.billId && onBillDetail(item.billId)}><span className="fr-who"><b>{item.title}</b><small>{item.detail}</small></span><span className="fr-amt" style={{ marginLeft: "auto" }}>›</span></button>)}
     {!lately.length && <p className="empty-copy">Bills and payments will show up here.</p>}
