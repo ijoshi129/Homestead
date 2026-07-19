@@ -287,6 +287,61 @@ export function DatesScreen({ householdId, mutate, onToast, onPayTab }: { househ
   </div>;
 }
 
+// ---------- The lease (read-only "state of the tenancy"; editing lives in Settings) ----------
+
+const addDaysIso = (iso: string, delta: number) => { const date = new Date(`${iso}T12:00:00`); date.setDate(date.getDate() + delta); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; };
+const ordinal = (n: number) => `${n}${n === 1 || n === 21 ? "st" : n === 2 || n === 22 ? "nd" : n === 3 || n === 23 ? "rd" : "th"}`;
+const calTile = (iso: string) => ({ mm: new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { month: "short" }), dd: Number(iso.slice(8, 10)) });
+
+export function LeaseScreen({ householdId, onBack, currency }: { householdId: string; onBack: () => void; currency: string }) {
+  const { data: tenancy, error } = useHouseholdResource<TenancyData>(householdId, "/tenancy");
+  const { data: calendar } = useHouseholdResource<CalendarData>(householdId, "/calendar");
+  if (error) return <div className="ledger-view"><button className="ledger-back" onClick={onBack}>‹ HOME</button><p className="empty">{error}</p></div>;
+  if (!tenancy) return <div className="wide-card loading-card">Loading…</div>;
+  const lease = tenancy.currentLease;
+  const progress = calendar?.leaseProgress ?? null;
+  if (!lease) return <div className="ledger-view">
+    <button className="ledger-back" onClick={onBack}>‹ HOME</button>
+    <p className="empty">No lease on file yet. <b>Set it up under Settings</b> — address, term, rent, and the deposit all live there.</p>
+    <a className="secondary-button" style={{ textAlign: "center", textDecoration: "none" }} href="/settings">Open Settings</a>
+  </div>;
+  const today = todayIso();
+  const walkthroughOn = addDaysIso(lease.endOn, -14);
+  const depositOn = addDaysIso(lease.endOn, 1);
+  const ended = lease.endOn < today;
+  const endgame = [
+    { iso: walkthroughOn, tint: "sage", title: "Record move-out walkthrough", note: "every room, slow pan · video stays on your phone", badge: "auto" },
+    { iso: lease.endOn, tint: "blush", title: ended ? "Lease ended" : "Lease ends", note: "keys back · final meter photos", badge: null },
+    { iso: depositOn, tint: "butter", title: "Deposit window opens", note: `${tenancy.tenancy.depositCents ? `${money(tenancy.tenancy.depositCents, currency)} held · ` : ""}packet ready to send`, badge: null },
+  ];
+  return <div className="ledger-view">
+    <button className="ledger-back" onClick={onBack}>‹ HOME</button>
+    <div className="wide-card">
+      <p className="idl" style={{ display: "flex", justifyContent: "space-between" }}><span>Where we stand</span><a href="/settings" style={{ color: "var(--green-deep, #5D7A43)", fontWeight: 700, textDecoration: "none" }}>Edit ›</a></p>
+      {progress ? <>
+        <p className="ledger-big" style={{ margin: "4px 0 0" }}>{progress.left > 0 ? `${progress.left} day${progress.left === 1 ? "" : "s"} left` : "Term is over"}</p>
+        <div className="hb-track"><i style={{ width: `${Math.min(progress.pct, 100)}%` }} /><b style={{ left: `${Math.min(progress.pct, 100)}%` }} /></div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginTop: 8, color: "var(--muted, #7C8272)", fontWeight: 600 }}><span>day {progress.day} of {progress.total}</span><span>{ended ? "ended" : "ends"} {fmtDate(lease.endOn, false)}</span></div>
+      </> : <p className="ledger-note">Runs {fmtDate(lease.startOn)} — {fmtDate(lease.endOn)}.</p>}
+    </div>
+    <p className="sech">The endgame</p>
+    {endgame.map((item) => <div className="ev" key={item.title}>
+      <span className={`cal ${item.tint}`}><span className="mm">{calTile(item.iso).mm}</span><span className="dd">{calTile(item.iso).dd}</span></span>
+      <span><span className="t" style={{ display: "block" }}>{item.title}</span><span className="s" style={{ display: "block" }}>{item.note}</span></span>
+      {item.badge ? <span className="rec">{item.badge}</span> : item.iso < today && !ended ? <span className="rec">past</span> : null}
+    </div>)}
+    <div className="wide-card">
+      <p className="idl">The story so far</p>
+      <ul className="tl">
+        {tenancy.leases.map((term, index) => <li key={term.id}><span className="when">{fmtDate(term.startOn)}</span><span className="what" style={{ display: "block" }}><b>{index === 0 ? "Signed." : "Renewed."}</b> {money(term.rentCents, currency)}/mo, due the {ordinal(term.dueDay)}.</span></li>)}
+        <li className="warn"><span className="when">{fmtDate(lease.endOn)}</span><span className="what" style={{ display: "block" }}><b>{ended ? "Term ended." : "Term ends."}</b></span></li>
+      </ul>
+    </div>
+    <a className="primary-button" style={{ width: "100%", marginTop: 14, textAlign: "center", textDecoration: "none", boxSizing: "border-box", display: "block" }} href={`/api/households/${householdId}/packet`} target="_blank" rel="noreferrer">Open the move-out packet</a>
+    <p className="ledger-note">Issues, notices, letters &amp; photos as one formal document — prints stern on purpose. Editing the lease itself lives in Settings.</p>
+  </div>;
+}
+
 // ---------- Tenancy (lease, contacts, rooms, calendar sync, packet) ----------
 
 export function TenancyScreen({ householdId, mutate, onToast, onBack, currency }: { householdId: string; mutate: MutateFn; onToast: (message: string) => void; onBack?: () => void; currency: string }) {

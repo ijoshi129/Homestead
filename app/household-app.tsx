@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDownLeft, Bell, CalendarDays, Check, Clock, Copy, Download, FileText, House, Images, Menu, Paperclip, Plus, Settings, Trash2, UserPlus, Users, WalletCards, Wrench, X } from "lucide-react";
-import { DatesScreen, IssuesScreen, PhotosScreen, TenancyScreen, useHomePods } from "./tenancy-screens";
+import { DatesScreen, IssuesScreen, LeaseScreen, PhotosScreen, useHomePods } from "./tenancy-screens";
 import { useEffect, useMemo, useState } from "react";
 import { Basket, Car, FileX, ForkKnife, HandCoins, House as HouseDuotone, Lightbulb as LightbulbDuotone, Package as PackageDuotone, Repeat as RepeatDuotone, SealCheck, Shapes as ShapesDuotone, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { BILL_CATEGORIES, CATEGORY_LABELS, type BillCategory } from "@/lib/categories";
@@ -43,7 +43,7 @@ export function HouseholdApp() {
   const [tab, setTab] = useState<Tab>("home");
   const [friendId, setFriendId] = useState<string | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
-  const [homeView, setHomeView] = useState<"pods" | "bills" | "tenancy">("pods");
+  const [homeView, setHomeView] = useState<"pods" | "bills" | "lease">("pods");
   const [modal, setModal] = useState<ModalName>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -218,8 +218,8 @@ export function HouseholdApp() {
   }
 
   const pods = useHomePods(householdId);
-  const title = tab === "home" ? (homeView === "bills" ? data?.household.name ?? "Bills" : homeView === "tenancy" ? "Lease & contacts" : `Hey, ${(session?.user.displayName ?? "").split(/\s+/)[0] || "there"}`) : TAB_LABELS[tab];
-  const subtitle = tab === "home" ? (homeView === "bills" ? "Every bill in the household ledger." : homeView === "tenancy" ? "The paper side of the tenancy." : "Money, the place, and what's coming up.") : tab === "pay" ? "Balances by person — settle up from here." : tab === "issues" ? "What's broken, and the paper trail on it." : tab === "photos" ? "The household's photo log and filed documents." : "Lease dates, reminders, and the shared calendar.";
+  const title = tab === "home" ? (homeView === "bills" ? data?.household.name ?? "Bills" : homeView === "lease" ? "The lease" : `Hey, ${(session?.user.displayName ?? "").split(/\s+/)[0] || "there"}`) : TAB_LABELS[tab];
+  const subtitle = tab === "home" ? (homeView === "bills" ? "Every bill in the household ledger." : homeView === "lease" ? "The state of the tenancy — edit under Settings." : "Money, the place, and what's coming up.") : tab === "pay" ? "Balances by person — settle up from here." : tab === "issues" ? "What's broken, and the paper trail on it." : tab === "photos" ? "The household's photo log and filed documents." : "Lease dates, reminders, and the shared calendar.";
 
   if (loading && !session) return <main className="loading-screen"><img className="brand-mark img" src="/app-icon-192.png" alt="" width={29} height={29} /><p>Loading Homestead…</p></main>;
   if (session && !session.households.length) return <EmptyAccount user={session.user} onLogout={logout} />;
@@ -243,9 +243,9 @@ export function HouseholdApp() {
       {loading || !allData.length ? <div className="wide-card loading-card">Refreshing ledger…</div>
         : tab === "home" ? (homeView === "bills" && data
           ? <div className="group-detail"><button className="ledger-back" onClick={() => setHomeView("pods")}>‹ HOME</button><Bills data={data} user={session!.user} onBillDetail={openBill} onEditRecurring={(item) => { setSelectedRecurring(item); setModal("recurring-edit"); }} /></div>
-          : homeView === "tenancy"
-          ? <TenancyScreen householdId={householdId} mutate={mutate} onToast={setToast} onBack={() => setHomeView("pods")} currency={data?.household.currency ?? "USD"} />
-          : <HomeScreen households={allData} user={session!.user} pods={pods} activity={mergedActivity} onBillDetail={openBill} onOpenFriend={(id) => { setTab("pay"); setFriendId(id); }} onBills={() => setHomeView("bills")} onTenancy={() => setHomeView("tenancy")} onIssues={() => navTo("issues")} onDates={() => navTo("dates")} onPay={() => navTo("pay")} />)
+          : homeView === "lease"
+          ? <LeaseScreen householdId={householdId} onBack={() => setHomeView("pods")} currency={data?.household.currency ?? "USD"} />
+          : <HomeScreen households={allData} user={session!.user} pods={pods} activity={mergedActivity} onBillDetail={openBill} onOpenFriend={(id) => { setTab("pay"); setFriendId(id); }} onBills={() => setHomeView("bills")} onTenancy={() => setHomeView("lease")} onIssues={() => navTo("issues")} onDates={() => navTo("dates")} onPay={() => navTo("pay")} />)
         : tab === "pay" ? (friendId
           ? <FriendDetail households={allData} friendUserId={friendId} user={session!.user} onBack={() => setFriendId(null)} onBillDetail={openBill} onNudge={(home, balance) => { setHouseholdId(home); void sendNudge(balance); }} onClaim={(home, balance, existing) => { setHouseholdId(home); openClaim(balance, existing); }} onCancelClaim={(home, claim) => { setHouseholdId(home); void cancelClaim(claim); }} onDismissClaim={(home, claim) => { setHouseholdId(home); void dismissClaim(claim); }} onConfirmClaim={(home, balance, claim) => { setHouseholdId(home); if (claim.lines?.length) void confirmClaimLines(home, claim); else openPayment({ ...balance, amountCents: Math.min(claim.amountCents, balance.amountCents), note: claim.note ?? undefined }); }} />
           : <Friends households={allData} user={session!.user} onOpenFriend={setFriendId} onInvite={() => setModal("invite")} />)
@@ -254,7 +254,7 @@ export function HouseholdApp() {
         : <DatesScreen householdId={householdId} mutate={mutate} onToast={setToast} onPayTab={() => navTo("pay")} />}
     </div></main>
     <nav className="bottom-nav">{TABS.map((item) => <MobileNav key={item} item={item} tab={tab} setTab={navTo} />)}</nav>
-    {(tab === "home" || tab === "pay") && <button className="fab" onClick={() => setModal("bill")} aria-label="Add bill"><Plus size={24} /></button>}
+    {((tab === "home" && homeView === "pods") || tab === "pay") && <button className="fab" onClick={() => setModal("bill")} aria-label="Add bill"><Plus size={24} /></button>}
     {modal === "bill" && data && <BillModal data={data} currentUserId={session?.user.id} close={() => setModal(null)} save={async (body, recurring) => { await mutate(`/api/households/${householdId}/bills`, "POST", { ...(body as object), ...(recurring ? { recurring } : {}) }); setModal(null); setToast(recurring ? "Bill and recurring schedule added." : "Bill added to the household ledger."); setAddAnother(true); await refresh(); }} />}
     {modal === "edit" && data && billDetail && <BillModal data={data} currentUserId={session?.user.id} initial={billDetail} close={() => setModal("detail")} save={async (body) => { await mutate(`/api/households/${householdId}/bills/${billDetail.bill.id}`, "PATCH", body); setModal(null); setToast("Bill updated and balances recalculated."); await refresh(); }} />}
     {modal === "claim" && data && claimContext && <ClaimModal balance={claimContext.balance} existing={claimContext.existing} initialCents={claimContext.initialCents} preselectBillId={claimContext.preselectBillId} bills={data.bills} currency={data.household.currency} close={() => { setModal(null); setClaimContext(null); }} save={async (body) => { if (claimContext.existing) await mutate(`/api/households/${householdId}/claims/${claimContext.existing.id}`, "PATCH", body); else await mutate(`/api/households/${householdId}/claims`, "POST", body); setModal(null); setClaimContext(null); setToast(claimContext.existing ? "Claim updated." : `${claimContext.balance.recipientName} will be asked to confirm.`); await refresh(); }} />}
