@@ -136,12 +136,12 @@ export function SettingsClient() {
     try { await mutate("/api/auth/logout", "POST"); } finally { location.href = "/login"; }
   }
 
-  if (loading) return <main className="loading-screen"><span className="brand-mark"><span className="roof" /><span className="door" /></span><p>Loading settings…</p></main>;
+  if (loading) return <main className="loading-screen"><img className="brand-mark img" src="/app-icon-192.png" alt="" width={29} height={29} /><p>Loading settings…</p></main>;
 
   return <div className="settings-shell">
     <header className="settings-topbar">
       <Link className="settings-back" href="/"><ArrowLeft size={17} /> Back to Homestead</Link>
-      <div className="brand"><span className="brand-mark"><span className="roof" /><span className="door" /></span><span>Homestead</span></div>
+      <div className="brand"><img className="brand-mark img" src="/app-icon-192.png" alt="" width={29} height={29} /><span>Homestead</span></div>
     </header>
     <main className="settings-wrap">
       {error && <div className="error-banner">{error}<button onClick={() => setError("")}>Dismiss</button></div>}

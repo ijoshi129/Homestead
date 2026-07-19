@@ -38,10 +38,10 @@ export function InviteClient({ token }: { token: string }) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The invite could not be accepted"); setBusy(false); }
   }
 
-  if (loading) return <main className="loading-screen"><span className="brand-mark"><span className="roof" /><span className="door" /></span><p>Checking your invite…</p></main>;
+  if (loading) return <main className="loading-screen"><img className="brand-mark img" src="/app-icon-192.png" alt="" width={29} height={29} /><p>Checking your invite…</p></main>;
 
   return <main className="auth-shell"><section className="auth-card">
-    <div className="auth-brand"><span className="brand-mark"><span className="roof" /><span className="door" /></span><span>Homestead</span></div>
+    <div className="auth-brand"><img className="brand-mark img" src="/app-icon-192.png" alt="" width={29} height={29} /><span>Homestead</span></div>
     <span className="setup-icon">{invalid ? <Home size={24} /> : <UserPlus size={24} />}</span>
     {invalid ? <>
       <h1>Invite not available</h1>
