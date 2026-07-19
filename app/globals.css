@@ -1482,3 +1482,10 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 859px) { .ssec-house { margin-top: 18px; padding-top: 18px; } }
 [data-theme="dusk"] .field-label input, [data-theme="dusk"] .field-label select, [data-theme="dusk"] .field-label textarea { background: transparent; border: 1.5px solid #3B4334; }
 [data-theme="dusk"] .wide-card > .ledger-btnrow > input { background: transparent; border: 1.5px solid #3B4334; }
+
+/* desktop: lists fill the content column (its own side margins cap the width)
+   instead of sitting in a phone-width strip */
+@media (min-width: 900px) {
+  .ledger-view, .feed-view, .home-view { max-width: none; }
+  .grid2 { grid-template-columns: repeat(4, 1fr); }
+}
