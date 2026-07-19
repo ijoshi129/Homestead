@@ -1,13 +1,16 @@
 "use client";
 
-import { ArrowDownLeft, Bell, Check, Clock, Copy, Download, FileText, House, Menu, Paperclip, Plus, Settings, Trash2, UserPlus, Users, WalletCards, X } from "lucide-react";
+import { ArrowDownLeft, Bell, CalendarDays, Check, Clock, Copy, Download, FileText, House, Images, Menu, Paperclip, Plus, Settings, Trash2, UserPlus, Users, WalletCards, Wrench, X } from "lucide-react";
+import { DatesScreen, IssuesScreen, PhotosScreen, TenancyScreen, useHomePods } from "./tenancy-screens";
 import { useEffect, useMemo, useState } from "react";
 import { Basket, Car, FileX, ForkKnife, HandCoins, House as HouseDuotone, Lightbulb as LightbulbDuotone, Package as PackageDuotone, Repeat as RepeatDuotone, SealCheck, Shapes as ShapesDuotone, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { BILL_CATEGORIES, CATEGORY_LABELS, type BillCategory } from "@/lib/categories";
 import { isThemeId } from "@/lib/themes";
 
-type Tab = "friends" | "groups" | "activity";
-const TAB_LABELS: Record<Tab, string> = { friends: "Friends", groups: "Groups", activity: "Activity" };
+type Tab = "home" | "pay" | "issues" | "photos" | "dates";
+const TAB_LABELS: Record<Tab, string> = { home: "Home", pay: "Pay", issues: "Issues", photos: "Photos", dates: "Dates" };
+const TABS: readonly Tab[] = ["home", "pay", "issues", "photos", "dates"];
+const TAB_ICONS = { home: House, pay: WalletCards, issues: Wrench, photos: Images, dates: CalendarDays } as const;
 type ModalName = "bill" | "edit" | "payment" | "recurring-edit" | "detail" | "invite" | "claim" | null;
 type User = { id: string; email: string; displayName: string; role: "member" | "administrator" };
 type HouseholdListItem = { id: string; name: string; currency: string };
@@ -30,14 +33,17 @@ type BillDetailData = { bill: Bill & { revision: number; allocationMethod: strin
 
 const money = (cents: number, currency = "USD") => new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100);
 const initials = (name: string) => name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+// crypto.randomUUID only exists in secure contexts — plain-HTTP staging still needs idempotency keys.
+const newUuid = () => { if (typeof crypto.randomUUID === "function") return crypto.randomUUID(); const bytes = crypto.getRandomValues(new Uint8Array(16)); bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128; const hex = [...bytes].map((value) => value.toString(16).padStart(2, "0")).join(""); return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`; };
 
 export function HouseholdApp() {
   const [session, setSession] = useState<SessionData | null>(null);
   const [householdId, setHouseholdId] = useState("");
   const [snapshots, setSnapshots] = useState<Record<string, HouseholdData>>({});
-  const [tab, setTab] = useState<Tab>("friends");
+  const [tab, setTab] = useState<Tab>("home");
   const [friendId, setFriendId] = useState<string | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
+  const [homeView, setHomeView] = useState<"pods" | "bills" | "tenancy">("pods");
   const [modal, setModal] = useState<ModalName>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -55,23 +61,23 @@ export function HouseholdApp() {
   const allData = useMemo(() => (session?.households ?? []).map((item) => snapshots[item.id]).filter(Boolean) as HouseholdData[], [session, snapshots]);
   // Which household a bill belongs to, so taps work from cross-household feeds.
   const billHomes = useMemo(() => { const map = new Map<string, string>(); for (const snapshot of allData) for (const bill of snapshot.bills) map.set(bill.id, snapshot.household.id); return map; }, [allData]);
-  function navTo(next: Tab) { setFriendId(null); setGroupId(null); setTab(next); }
+  function navTo(next: Tab) { setFriendId(null); setGroupId(null); setHomeView("pods"); setTab(next); }
   const mergedActivity = useMemo(() => { if (!allData.length) return null; return { ...allData[0], bills: allData.flatMap((snapshot) => snapshot.bills), payments: allData.flatMap((snapshot) => snapshot.payments), closures: allData.flatMap((snapshot) => snapshot.closures) }; }, [allData]);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem("fairshare-theme");
-    document.documentElement.dataset.theme = savedTheme && isThemeId(savedTheme) ? savedTheme : "light";
+    const savedTheme = localStorage.getItem("homestead-theme");
+    document.documentElement.dataset.theme = savedTheme && isThemeId(savedTheme) ? savedTheme : "sage";
     Promise.all([fetch("/api/session", { cache: "no-store" }), fetch("/api/settings", { cache: "no-store" })]).then(async ([sessionResponse, settingsResponse]) => {
       if (sessionResponse.status === 401) { location.href = "/login"; return; }
       const sessionData = await sessionResponse.json() as SessionData;
       const settings = settingsResponse.ok ? await settingsResponse.json() : null;
       setSession(sessionData);
-      const theme = isThemeId(settings?.account?.themePreference) ? settings.account.themePreference : "light";
-      document.documentElement.dataset.theme = theme; localStorage.setItem("fairshare-theme", theme);
-      const savedHousehold = localStorage.getItem("fairshare-household");
+      const theme = isThemeId(settings?.account?.themePreference) ? settings.account.themePreference : "sage";
+      document.documentElement.dataset.theme = theme; localStorage.setItem("homestead-theme", theme);
+      const savedHousehold = localStorage.getItem("homestead-household");
       setHouseholdId(sessionData.households.some((item) => item.id === savedHousehold) ? savedHousehold! : sessionData.households[0]?.id ?? "");
       if (!sessionData.households.length) setLoading(false);
-    }).catch(() => { setError("FairShare could not load your account."); setLoading(false); });
+    }).catch(() => { setError("Homestead could not load your account."); setLoading(false); });
     const onInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event); };
     window.addEventListener("beforeinstallprompt", onInstall);
     return () => window.removeEventListener("beforeinstallprompt", onInstall);
@@ -114,7 +120,7 @@ export function HouseholdApp() {
         const recurringBody = recurringResponse.ok ? await recurringResponse.json() : { recurring: [] };
         return [item.id, { ...body, recurring: recurringBody.recurring }] as const;
       }));
-      setSnapshots(Object.fromEntries(entries)); localStorage.setItem("fairshare-household", householdId);
+      setSnapshots(Object.fromEntries(entries)); localStorage.setItem("homestead-household", householdId);
       fetch("/api/notifications", { cache: "no-store" }).then(async (list) => { if (list.ok) setNotifications((await list.json()).notifications as NotificationItem[]); }).catch(() => {});
     } catch (cause) { if (!silent) setError(cause instanceof Error ? cause.message : "Unable to load household"); }
     finally { if (!silent) setLoading(false); }
@@ -178,7 +184,7 @@ export function HouseholdApp() {
   // claim exactly as filed, and each line lands on its bill.
   async function confirmClaimLines(home: string, claim: Claim) {
     try {
-      await mutate(`/api/households/${home}/payments`, "POST", { idempotencyKey: crypto.randomUUID(), payerUserId: claim.debtorUserId, recipientUserId: claim.creditorUserId, amountCents: claim.amountCents, note: claim.note ?? undefined, paidAt: new Date().toISOString(), lines: (claim.lines ?? []).map((line) => ({ billId: line.billId, amountCents: line.amountCents })) });
+      await mutate(`/api/households/${home}/payments`, "POST", { idempotencyKey: newUuid(), payerUserId: claim.debtorUserId, recipientUserId: claim.creditorUserId, amountCents: claim.amountCents, note: claim.note ?? undefined, paidAt: new Date().toISOString(), lines: (claim.lines ?? []).map((line) => ({ billId: line.billId, amountCents: line.amountCents })) });
       setToast("Payment confirmed."); await refresh();
     } catch (cause) { setToast(cause instanceof Error ? cause.message : "The payment could not be confirmed"); }
   }
@@ -208,41 +214,47 @@ export function HouseholdApp() {
 
   async function install() {
     if (installPrompt && "prompt" in installPrompt) await (installPrompt as Event & { prompt: () => Promise<void> }).prompt();
-    else setToast("Use your browser menu to install FairShare on this device.");
+    else setToast("Use your browser menu to install Homestead on this device.");
   }
 
-  const title = TAB_LABELS[tab];
+  const pods = useHomePods(householdId);
+  const title = tab === "home" ? (homeView === "bills" ? data?.household.name ?? "Bills" : homeView === "tenancy" ? "Lease & contacts" : `Hey, ${(session?.user.displayName ?? "").split(/\s+/)[0] || "there"}`) : TAB_LABELS[tab];
+  const subtitle = tab === "home" ? (homeView === "bills" ? "Every bill in the household ledger." : homeView === "tenancy" ? "The paper side of the tenancy." : "Money, the place, and what's coming up.") : tab === "pay" ? "Balances by person — settle up from here." : tab === "issues" ? "What's broken, and the paper trail on it." : tab === "photos" ? "The household's photo log and filed documents." : "Lease dates, reminders, and the shared calendar.";
 
-  if (loading && !session) return <main className="loading-screen"><span className="brand-mark"><span className="roof" /><span className="door" /></span><p>Loading FairShare…</p></main>;
+  if (loading && !session) return <main className="loading-screen"><span className="brand-mark"><span className="roof" /><span className="door" /></span><p>Loading Homestead…</p></main>;
   if (session && !session.households.length) return <EmptyAccount user={session.user} onLogout={logout} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
-      <div className="brand"><span className="brand-mark"><span className="roof" /><span className="door" /></span><span>FairShare</span></div>
+      <div className="brand"><span className="brand-mark"><span className="roof" /><span className="door" /></span><span>Homestead</span></div>
       <label className="household-switcher"><span className="house-avatar">{initials(data?.household.name ?? "House")}</span><span><small>Household</small><strong>{data?.household.name ?? "Loading…"}</strong></span>
         <select aria-label="Choose household" value={householdId} onChange={(e) => setHouseholdId(e.target.value)}>{session?.households.map((household) => <option key={household.id} value={household.id}>{household.name}</option>)}</select>
       </label>
       <button className="side-invite" onClick={() => { setModal("invite"); setSidebarOpen(false); }}><UserPlus size={15} /> Invite a roommate</button>
-      <nav className="side-nav">{(["friends", "groups", "activity"] as Tab[]).map((item) => <button key={item} className={tab === item ? "active" : ""} onClick={() => { navTo(item); setSidebarOpen(false); }}>{item === "friends" ? <Users size={19} /> : item === "groups" ? <House size={19} /> : <Clock size={19} />}<span>{TAB_LABELS[item]}</span></button>)}</nav>
+      <nav className="side-nav">{TABS.map((item) => { const Icon = TAB_ICONS[item]; return <button key={item} className={tab === item ? "active" : ""} onClick={() => { navTo(item); setSidebarOpen(false); }}><Icon size={19} /><span>{TAB_LABELS[item]}</span></button>; })}</nav>
       <div className="side-bottom"><a className="side-link" href="/settings"><Settings size={19} /> User settings</a><a className="profile-card" href="/settings"><Avatar name={session?.user.displayName ?? ""} /><span><strong>{session?.user.displayName}</strong><small>{session?.user.email}</small></span></a></div>
     </aside>
     {sidebarOpen && <button className="scrim" aria-label="Close menu" onClick={() => setSidebarOpen(false)} />}
     <main className="main"><header className="topbar"><button className="icon-button menu-button" onClick={() => setSidebarOpen(true)} aria-label="Open menu"><Menu size={22} /></button><div className="top-actions"><button className="install-pill" onClick={install}><ArrowDownLeft size={16} /> Install app</button><button className="icon-button notification-button" onClick={openNotifications} aria-label="Notifications"><Bell size={20} />{notifications.some((item) => !item.readAt) && <span className="unread-dot" />}</button><a className="icon-button" href="/settings" aria-label="User settings"><Settings size={20} /></a><Avatar name={session?.user.displayName ?? ""} /></div>
-      {notificationsOpen && <><button className="panel-scrim" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)} /><div className="notification-panel"><div className="panel-title"><strong>Notifications</strong><span>{notifications.filter((item) => !item.readAt).length} new</span></div>{notifications.length ? notifications.slice(0, 8).map((item) => { const age = Date.now() - +new Date(item.createdAt); const when = age < 3_600_000 ? `${Math.max(Math.round(age / 60_000), 1)}m ago` : age < 86_400_000 ? `${Math.round(age / 3_600_000)}h ago` : new Date(item.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }); return <button key={item.id} onClick={() => { setNotificationsOpen(false); const billId = item.targetPath ? new URLSearchParams(item.targetPath.split("?")[1] ?? "").get("bill") : null; if (billId) void openBill(billId); else navTo("friends"); }}>{item.type === "payment" ? <HandCoins size={18} weight="duotone" className="panel-glyph pay" /> : item.type === "balance" ? <Bell size={17} className="panel-glyph balance" /> : <FileText size={17} className="panel-glyph bill" />}<span><strong>{item.title}</strong><small>{item.body}</small></span><time>{when}</time></button>; }) : <p className="panel-empty">You’re all caught up.</p>}</div></>}
+      {notificationsOpen && <><button className="panel-scrim" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)} /><div className="notification-panel"><div className="panel-title"><strong>Notifications</strong><span>{notifications.filter((item) => !item.readAt).length} new</span></div>{notifications.length ? notifications.slice(0, 8).map((item) => { const age = Date.now() - +new Date(item.createdAt); const when = age < 3_600_000 ? `${Math.max(Math.round(age / 60_000), 1)}m ago` : age < 86_400_000 ? `${Math.round(age / 3_600_000)}h ago` : new Date(item.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }); return <button key={item.id} onClick={() => { setNotificationsOpen(false); const billId = item.targetPath ? new URLSearchParams(item.targetPath.split("?")[1] ?? "").get("bill") : null; if (billId) void openBill(billId); else navTo("home"); }}>{item.type === "payment" ? <HandCoins size={18} weight="duotone" className="panel-glyph pay" /> : item.type === "balance" ? <Bell size={17} className="panel-glyph balance" /> : <FileText size={17} className="panel-glyph bill" />}<span><strong>{item.title}</strong><small>{item.body}</small></span><time>{when}</time></button>; }) : <p className="panel-empty">You’re all caught up.</p>}</div></>}
     </header>
-    <div className="content-wrap"><div className="page-heading"><div><p className="eyebrow">{data?.household.name.toUpperCase()} · {new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" }).toUpperCase()}</p><div className="page-title-row"><h1>{title}</h1></div><p>{tab === "friends" ? "Balances by person, across every group you share." : tab === "groups" ? "Your households and where you stand in each." : "Recent bills, settlements, closures, and payments."}</p></div><div className="heading-actions"><button className="primary-button" onClick={() => setModal("bill")}><Plus size={18} /> Add bill</button></div></div>
+    <div className="content-wrap"><div className="page-heading"><div><p className="eyebrow">{data?.household.name.toUpperCase()} · {new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" }).toUpperCase()}</p><div className="page-title-row"><h1>{title}</h1></div><p>{subtitle}</p></div>{(tab === "home" || tab === "pay") && <div className="heading-actions"><button className="primary-button" onClick={() => setModal("bill")}><Plus size={18} /> Add bill</button></div>}</div>
       {error && <div className="error-banner">{error}<button onClick={() => void refresh()}>Try again</button></div>}
       {loading || !allData.length ? <div className="wide-card loading-card">Refreshing ledger…</div>
-        : tab === "friends" ? (friendId
+        : tab === "home" ? (homeView === "bills" && data
+          ? <div className="group-detail"><button className="ledger-back" onClick={() => setHomeView("pods")}>‹ HOME</button><Bills data={data} user={session!.user} onBillDetail={openBill} onEditRecurring={(item) => { setSelectedRecurring(item); setModal("recurring-edit"); }} /></div>
+          : homeView === "tenancy"
+          ? <TenancyScreen householdId={householdId} mutate={mutate} onToast={setToast} onBack={() => setHomeView("pods")} currency={data?.household.currency ?? "USD"} />
+          : <HomeScreen households={allData} user={session!.user} pods={pods} activity={mergedActivity} onBillDetail={openBill} onOpenFriend={(id) => { setTab("pay"); setFriendId(id); }} onBills={() => setHomeView("bills")} onTenancy={() => setHomeView("tenancy")} onIssues={() => navTo("issues")} onDates={() => navTo("dates")} onPay={() => navTo("pay")} />)
+        : tab === "pay" ? (friendId
           ? <FriendDetail households={allData} friendUserId={friendId} user={session!.user} onBack={() => setFriendId(null)} onBillDetail={openBill} onNudge={(home, balance) => { setHouseholdId(home); void sendNudge(balance); }} onClaim={(home, balance, existing) => { setHouseholdId(home); openClaim(balance, existing); }} onCancelClaim={(home, claim) => { setHouseholdId(home); void cancelClaim(claim); }} onDismissClaim={(home, claim) => { setHouseholdId(home); void dismissClaim(claim); }} onConfirmClaim={(home, balance, claim) => { setHouseholdId(home); if (claim.lines?.length) void confirmClaimLines(home, claim); else openPayment({ ...balance, amountCents: Math.min(claim.amountCents, balance.amountCents), note: claim.note ?? undefined }); }} />
           : <Friends households={allData} user={session!.user} onOpenFriend={setFriendId} onInvite={() => setModal("invite")} />)
-        : tab === "groups" ? (groupId && snapshots[groupId]
-          ? <div className="group-detail"><button className="ledger-back" onClick={() => setGroupId(null)}>‹ GROUPS</button><Bills data={snapshots[groupId]} user={session!.user} onBillDetail={openBill} onEditRecurring={(item) => { setSelectedRecurring(item); setModal("recurring-edit"); }} /></div>
-          : <Groups households={allData} user={session!.user} onOpenGroup={(id) => { setGroupId(id); setHouseholdId(id); }} />)
-        : <Activity data={mergedActivity!} user={session!.user} householdId={householdId} onBillDetail={openBill} />}
+        : tab === "issues" ? <IssuesScreen householdId={householdId} mutate={mutate} onToast={setToast} />
+        : tab === "photos" ? <PhotosScreen householdId={householdId} csrfToken={session?.csrfToken ?? ""} mutate={mutate} onToast={setToast} />
+        : <DatesScreen householdId={householdId} mutate={mutate} onToast={setToast} onPayTab={() => navTo("pay")} />}
     </div></main>
-    <nav className="bottom-nav">{(["friends", "groups", "activity"] as Tab[]).map((item) => <MobileNav key={item} item={item} tab={tab} setTab={navTo} />)}</nav>
-    <button className="fab" onClick={() => setModal("bill")} aria-label="Add bill"><Plus size={24} /></button>
+    <nav className="bottom-nav">{TABS.map((item) => <MobileNav key={item} item={item} tab={tab} setTab={navTo} />)}</nav>
+    {(tab === "home" || tab === "pay") && <button className="fab" onClick={() => setModal("bill")} aria-label="Add bill"><Plus size={24} /></button>}
     {modal === "bill" && data && <BillModal data={data} currentUserId={session?.user.id} close={() => setModal(null)} save={async (body, recurring) => { await mutate(`/api/households/${householdId}/bills`, "POST", { ...(body as object), ...(recurring ? { recurring } : {}) }); setModal(null); setToast(recurring ? "Bill and recurring schedule added." : "Bill added to the household ledger."); setAddAnother(true); await refresh(); }} />}
     {modal === "edit" && data && billDetail && <BillModal data={data} currentUserId={session?.user.id} initial={billDetail} close={() => setModal("detail")} save={async (body) => { await mutate(`/api/households/${householdId}/bills/${billDetail.bill.id}`, "PATCH", body); setModal(null); setToast("Bill updated and balances recalculated."); await refresh(); }} />}
     {modal === "claim" && data && claimContext && <ClaimModal balance={claimContext.balance} existing={claimContext.existing} initialCents={claimContext.initialCents} preselectBillId={claimContext.preselectBillId} bills={data.bills} currency={data.household.currency} close={() => { setModal(null); setClaimContext(null); }} save={async (body) => { if (claimContext.existing) await mutate(`/api/households/${householdId}/claims/${claimContext.existing.id}`, "PATCH", body); else await mutate(`/api/households/${householdId}/claims`, "POST", body); setModal(null); setClaimContext(null); setToast(claimContext.existing ? "Claim updated." : `${claimContext.balance.recipientName} will be asked to confirm.`); await refresh(); }} />}
@@ -266,7 +278,7 @@ const CATEGORY_ICONS = {
   other: ShapesDuotone,
 } satisfies Record<BillCategory, PhosphorIcon>;
 
-function MobileNav({ item, tab, setTab }: { item: Tab; tab: Tab; setTab: (value: Tab) => void }) { const Icon = item === "friends" ? Users : item === "groups" ? House : Clock; return <button className={tab === item ? "active" : ""} onClick={() => setTab(item)}><Icon size={21} /><small>{TAB_LABELS[item]}</small></button>; }
+function MobileNav({ item, tab, setTab }: { item: Tab; tab: Tab; setTab: (value: Tab) => void }) { const Icon = TAB_ICONS[item]; return <button className={tab === item ? "active" : ""} onClick={() => setTab(item)}><Icon size={21} /><small>{TAB_LABELS[item]}</small></button>; }
 
 type FriendAgg = { userId: string; name: string; net: number; openBills: number; groups: string[] };
 
@@ -407,6 +419,48 @@ function FriendDetail({ households, friendUserId, user, onBack, onBillDetail, on
       })}
     </div>)}
     {!rows.length && <p className="empty-copy">Nothing shared with {friendName} yet.</p>}
+  </div>;
+}
+
+type HomePods = ReturnType<typeof useHomePods>;
+
+function HomeScreen({ households, user, pods, activity, onBillDetail, onOpenFriend, onBills, onTenancy, onIssues, onDates, onPay }: { households: HouseholdData[]; user: User; pods: HomePods; activity: HouseholdData | null; onBillDetail: (id: string) => void; onOpenFriend: (id: string) => void; onBills: () => void; onTenancy: () => void; onIssues: () => void; onDates: () => void; onPay: () => void }) {
+  const currency = households[0].household.currency;
+  const friends = friendAggregates(households, user.id);
+  const net = friends.reduce((sum, friend) => sum + friend.net, 0);
+  const counterpart = friends.filter((friend) => friend.net !== 0).sort((a, b) => Math.abs(b.net) - Math.abs(a.net))[0];
+  const openBills = friends.reduce((sum, friend) => sum + friend.openBills, 0);
+  const now = new Date(); const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  let monthShare = 0;
+  for (const snapshot of households) for (const bill of snapshot.bills) {
+    const when = (bill.dueDate ?? bill.createdAt).slice(0, 7);
+    if (when !== monthKey || bill.status === "void") continue;
+    const owedToPayer = (bill.obligations ?? []).reduce((sum, item) => sum + item.amountCents, 0);
+    monthShare += bill.payerUserId === user.id ? bill.amountCents - owedToPayer : (bill.obligations ?? []).filter((item) => item.debtorUserId === user.id).reduce((sum, item) => sum + item.amountCents, 0);
+  }
+  const lately: Array<{ id: string; billId?: string; title: string; detail: string; when: string }> = activity ? [
+    ...activity.bills.map((bill) => ({ id: `b:${bill.id}`, billId: bill.id, title: `${bill.createdByName ?? "Someone"} added ${bill.name} · ${money(bill.amountCents, currency)}`, detail: bill.periodLabel, when: bill.createdAt })),
+    ...activity.payments.map((payment) => ({ id: `p:${payment.id}`, billId: payment.billId ?? undefined, title: `${payment.payerUserId === user.id ? "You" : payment.payerName ?? "Someone"} paid ${payment.recipientUserId === user.id ? "you" : payment.recipientName ?? "someone"} ${money(payment.amountCents, currency)}`, detail: payment.billName ? `toward ${payment.billName}` : "payment · confirmed", when: payment.paidAt })),
+  ].sort((a, b) => +new Date(b.when) - +new Date(a.when)).slice(0, 6) : [];
+  return <div className="ledger-view">
+    <div className="wide-card">
+      <p className="idl">{counterpart ? `Between you & ${counterpart.name.split(/\s+/)[0]}` : "The household ledger"}</p>
+      <p className={`ledger-big ${net > 0 ? "pos" : net < 0 ? "neg" : ""}`} style={{ margin: "4px 0 0" }}>{net === 0 ? "All settled" : net > 0 ? `You are owed ${money(net, currency)}` : `You owe ${money(-net, currency)}`}</p>
+      <div className="ledger-btnrow" style={{ alignItems: "center", marginTop: 10 }}>
+        {openBills > 0 && <span className="hb-chip warn">{openBills} open bill{openBills === 1 ? "" : "s"}</span>}
+        <button className="ledger-btn solid" style={{ marginLeft: "auto", flex: "none", width: "auto", padding: "8px 18px" }} onClick={() => counterpart ? onOpenFriend(counterpart.userId) : onPay()}>{net < 0 && counterpart ? `Pay ${counterpart.name.split(/\s+/)[0]}` : "Settle up"}</button>
+      </div>
+    </div>
+    <div className="grid2">
+      <button className="pod butter" onClick={onBills}><span className="v">{money(monthShare, currency)}</span><span className="l">your share · {now.toLocaleDateString(undefined, { month: "long" })}</span></button>
+      <button className="pod blush" onClick={onIssues}><span className="v">{pods ? `${pods.openIssues} open` : "—"}</span><span className="l">issue{pods?.openIssues === 1 ? "" : "s"}</span></button>
+      <button className="pod sky" onClick={onTenancy}><span className="v">Lease</span><span className="l">{pods?.lease ? `ends ${new Date(`${pods.lease.endOn}T12:00:00`).toLocaleDateString(undefined, { month: "short", year: "numeric" })}` : "set it up"}</span></button>
+      <button className="pod sage" onClick={onDates}><span className="v">{pods?.nextDeadline ? new Date(`${pods.nextDeadline.date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "Clear"}</span><span className="l">{pods?.nextDeadline ? pods.nextDeadline.title.toLowerCase() : "nothing soon"}</span></button>
+    </div>
+    {pods?.leaseProgress && <div className="wide-card"><p className="idl">The lease</p><div className="hb-track"><i style={{ width: `${Math.min(pods.leaseProgress.pct, 100)}%` }} /><b style={{ left: `${Math.min(pods.leaseProgress.pct, 100)}%` }} /></div><div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginTop: 8, color: "var(--muted, #7C8272)", fontWeight: 600 }}><span>day {pods.leaseProgress.day} of {pods.leaseProgress.total}</span><span>{pods.leaseProgress.left} days left</span></div></div>}
+    <p className="sech">Lately</p>
+    {lately.map((item) => <button key={item.id} className="fr-row" style={{ width: "100%" }} disabled={!item.billId} onClick={() => item.billId && onBillDetail(item.billId)}><span className="fr-who"><b>{item.title}</b><small>{item.detail}</small></span><span className="fr-amt" style={{ marginLeft: "auto" }}>›</span></button>)}
+    {!lately.length && <p className="empty-copy">Bills and payments will show up here.</p>}
   </div>;
 }
 
@@ -715,7 +769,7 @@ function PaymentModal({ data, currentUserId, specific, close, save }: { data: Ho
   const maxCents = balance?.amountCents ?? 0;
   const [amount, setAmount] = useState(maxCents ? ((specific ? Math.min(specific.amountCents, maxCents) : maxCents) / 100).toFixed(2) : "");
   const [note, setNote] = useState(specific?.note ?? "");
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey] = useState(() => newUuid());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const amountCents = Math.round(Number(amount || 0) * 100);
@@ -929,4 +983,4 @@ function RecurringModal({ data, initial, close, save, remove }: { data: Househol
   </form></Modal>;
 }
 
-function EmptyAccount({ user, onLogout }: { user: User; onLogout: () => Promise<void> }) { return <main className="auth-shell"><section className="auth-card"><div className="auth-brand"><span className="brand-mark"><span className="roof" /><span className="door" /></span><span>FairShare</span></div><span className="setup-icon"><WalletCards size={24} /></span><h1>No Household assigned</h1><p>Hello {user.displayName}. An administrator needs to add your account to a Household before financial data is available.</p><a className="secondary-button" href="/settings">User settings</a><button className="secondary-button" onClick={onLogout}>Sign out</button></section></main>; }
+function EmptyAccount({ user, onLogout }: { user: User; onLogout: () => Promise<void> }) { return <main className="auth-shell"><section className="auth-card"><div className="auth-brand"><span className="brand-mark"><span className="roof" /><span className="door" /></span><span>Homestead</span></div><span className="setup-icon"><WalletCards size={24} /></span><h1>No Household assigned</h1><p>Hello {user.displayName}. An administrator needs to add your account to a Household before financial data is available.</p><a className="secondary-button" href="/settings">User settings</a><button className="secondary-button" onClick={onLogout}>Sign out</button></section></main>; }
