@@ -4,9 +4,10 @@ import { ArrowLeft, Check, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PasswordInput } from "@/app/password-input";
+import { TenancyScreen } from "@/app/tenancy-screens";
 import { isThemeId, THEMES, type ThemeId } from "@/lib/themes";
 
-type SessionData = { user: { id: string; email: string; displayName: string; role?: string }; csrfToken: string };
+type SessionData = { user: { id: string; email: string; displayName: string; role?: string }; csrfToken: string; households: Array<{ id: string; name: string; currency: string }> };
 type NotificationPrefs = { billsEnabled: boolean; paymentsEnabled: boolean; balanceChangesEnabled: boolean };
 
 const initials = (name: string) => name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
@@ -27,12 +28,15 @@ export function SettingsClient() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordBusy, setPasswordBusy] = useState(false);
+  const [householdId, setHouseholdId] = useState("");
 
   useEffect(() => {
     applyTheme("sage");
     Promise.all([fetch("/api/session", { cache: "no-store" }), fetch("/api/settings", { cache: "no-store" })]).then(async ([sessionResponse, settingsResponse]) => {
       if (sessionResponse.status === 401) { location.href = "/login"; return; }
-      setSession(await sessionResponse.json() as SessionData);
+      const sessionData = await sessionResponse.json() as SessionData;
+      setSession(sessionData);
+      if (sessionData.user.role !== "administrator") setHouseholdId(sessionData.households?.[0]?.id ?? "");
       const settings = settingsResponse.ok ? await settingsResponse.json() : null;
       const savedTheme: ThemeId = isThemeId(settings?.account?.themePreference) ? settings.account.themePreference : "sage";
       setTheme(savedTheme);
@@ -186,6 +190,16 @@ export function SettingsClient() {
           </section>
         </div>
       </div>
+
+      {householdId && <section className="ssec ssec-house">
+        <h2>
+          {session!.households.length > 1
+            ? <select className="shouse-pick" aria-label="Choose household" value={householdId} onChange={(e) => setHouseholdId(e.target.value)}>{session!.households.map((household) => <option key={household.id} value={household.id}>{household.name}</option>)}</select>
+            : <>{session!.households[0]?.name ?? "Household"}</>}
+          <small>the tenancy — lease, landlord, rooms, calendar &amp; reminders. Shared: changes here apply to everyone in the household.</small>
+        </h2>
+        <TenancyScreen key={householdId} householdId={householdId} mutate={mutate} onToast={setSavedNote} currency={session!.households.find((household) => household.id === householdId)?.currency ?? "USD"} />
+      </section>}
     </main>
   </div>;
 }

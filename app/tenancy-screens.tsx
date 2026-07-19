@@ -289,18 +289,18 @@ export function DatesScreen({ householdId, mutate, onToast, onPayTab }: { househ
 
 // ---------- Tenancy (lease, contacts, rooms, calendar sync, packet) ----------
 
-export function TenancyScreen({ householdId, mutate, onToast, onBack, currency }: { householdId: string; mutate: MutateFn; onToast: (message: string) => void; onBack: () => void; currency: string }) {
+export function TenancyScreen({ householdId, mutate, onToast, onBack, currency }: { householdId: string; mutate: MutateFn; onToast: (message: string) => void; onBack?: () => void; currency: string }) {
   const { data, error, reload } = useHouseholdResource<TenancyData>(householdId, "/tenancy");
   const [editing, setEditing] = useState(false);
   const [contactModal, setContactModal] = useState<Contact | "new" | null>(null);
   const [feedUrl, setFeedUrl] = useState<string | null>(null);
   const [newRoom, setNewRoom] = useState("");
-  if (error) return <div className="ledger-view"><button className="ledger-back" onClick={onBack}>‹ HOME</button><p className="empty">{error}</p></div>;
+  if (error) return <div className="ledger-view">{onBack && <button className="ledger-back" onClick={onBack}>‹ HOME</button>}<p className="empty">{error}</p></div>;
   if (!data) return <div className="wide-card loading-card">Loading…</div>;
   const lease = data.currentLease;
   const packetBase = `/api/households/${householdId}/packet`;
   return <div className="ledger-view">
-    <button className="ledger-back" onClick={onBack}>‹ HOME</button>
+    {onBack && <button className="ledger-back" onClick={onBack}>‹ HOME</button>}
     <div className="wide-card">
       <p className="idl">The lease</p>
       <div className="kv-rows">
