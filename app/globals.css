@@ -1180,7 +1180,7 @@ a { color: inherit; text-decoration: none; }
   .bills-view .page-toolbar { align-items: flex-start; flex-direction: column; }
   .bill-status-filter { width: 100%; justify-content: flex-start; }
   /* Floating Homebody dock, with a bottom fade so scrolled content dissolves behind it */
-  body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 108px; pointer-events: none; z-index: 39; background: linear-gradient(to bottom, transparent, var(--canvas) 62%); }
+  body:has(.bottom-nav)::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 108px; pointer-events: none; z-index: 39; background: linear-gradient(to bottom, transparent, var(--canvas) 62%); }
   .bottom-nav { position: fixed; z-index: 40; inset: auto auto calc(14px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 48px)); padding: 8px 6px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; background: var(--dock-bg); border-radius: 99px; box-shadow: 0 8px 20px -8px rgba(61, 66, 55, .45); border-top: 0; }
   .bottom-nav > button:not(.fab) { height: auto; padding: 4px 0; border: 0; background: transparent; color: var(--dkc); display: grid; justify-items: center; align-content: center; gap: 2px; cursor: pointer; }
   .bottom-nav > button.active { color: var(--teal); }
@@ -1400,7 +1400,7 @@ a { color: inherit; text-decoration: none; }
 @media (min-width: 900px) { .pgrid { grid-template-columns: repeat(5, 1fr); } }
 
 /* filter chips */
-.fchip { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 6px 13px; background: var(--paper); color: var(--muted); box-shadow: 0 4px 12px -9px rgba(61, 66, 55, .5); border: 0; cursor: pointer; }
+.fchip { display: inline-flex; align-items: center; white-space: nowrap; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 6px 13px; background: var(--paper); color: var(--muted); box-shadow: 0 4px 12px -9px rgba(61, 66, 55, .5); border: 0; cursor: pointer; }
 .fchip.on { background: var(--green); color: #FFF; }
 [data-theme="dusk"] .fchip { box-shadow: none; }
 
@@ -1458,12 +1458,14 @@ a { color: inherit; text-decoration: none; }
 
 /* tenancy section on the settings page */
 .ssec-house { margin-top: 28px; padding-top: 22px; border-top: 1.5px dashed var(--track); }
-.ssec-house .ledger-view { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+.ssec-house .ledger-view { max-width: none; display: grid; gap: 14px; align-items: start; }
 .ssec-house .wide-card { margin-top: 0; }
 .shouse-pick { font: inherit; font-weight: 700; border: 0; background: var(--sagepod); color: var(--green-deep); border-radius: 99px; padding: 5px 14px; cursor: pointer; }
 @media (min-width: 860px) {
   .settings-wrap:has(.ssec-house) { width: min(920px, calc(100% - 44px)); }
-  .ssec-house .ledger-view { grid-template-columns: 1fr 1fr; }
+  /* column-flow masonry: cards pack by height, no ragged row holes */
+  .ssec-house .ledger-view { display: block; columns: 2; column-gap: 16px; }
+  .ssec-house .wide-card { break-inside: avoid; margin: 0 0 16px; }
 }
 
 /* tenancy-screen form fields (uppercase label over a sunken input) */
@@ -1473,3 +1475,10 @@ a { color: inherit; text-decoration: none; }
 .field-label input:focus, .field-label select:focus, .field-label textarea:focus { outline: 2.5px solid var(--green); }
 .wide-card > .ledger-btnrow > input { font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: var(--canvas); border: 0; border-radius: 99px; padding: 9px 14px; min-width: 0; }
 .wide-card > .ledger-btnrow > input:focus { outline: 2.5px solid var(--green); }
+
+/* settings polish */
+.ssec-house h2 { display: grid; gap: 3px; justify-items: start; }
+.ssec-house h2 small { margin-left: 0; line-height: 1.5; }
+@media (max-width: 859px) { .ssec-house { margin-top: 18px; padding-top: 18px; } }
+[data-theme="dusk"] .field-label input, [data-theme="dusk"] .field-label select, [data-theme="dusk"] .field-label textarea { background: transparent; border: 1.5px solid #3B4334; }
+[data-theme="dusk"] .wide-card > .ledger-btnrow > input { background: transparent; border: 1.5px solid #3B4334; }
