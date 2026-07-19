@@ -5,6 +5,7 @@ import { calendarEvents } from "@/db/schema";
 import { apiRoute } from "@/lib/api";
 import { requireMutationUser } from "@/lib/auth";
 import { requireFinancialAccess } from "@/lib/access";
+import { signalHousehold } from "@/lib/events";
 import { parseJson } from "@/lib/http";
 
 const createEventSchema = z.object({
@@ -23,6 +24,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ho
     const [event] = await getDb().insert(calendarEvents)
       .values({ householdId, title: input.title, eventOn: input.eventOn, recur: input.recur, note: input.note, source: "app" })
       .returning();
+    signalHousehold(householdId);
     return { event };
   }, 201);
 }

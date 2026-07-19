@@ -5,6 +5,7 @@ import { calendarEvents } from "@/db/schema";
 import { apiRoute } from "@/lib/api";
 import { requireMutationUser } from "@/lib/auth";
 import { requireFinancialAccess } from "@/lib/access";
+import { signalHousehold } from "@/lib/events";
 import { ApiError, requireUuid } from "@/lib/http";
 
 export async function DELETE(request: NextRequest, context: { params: Promise<{ householdId: string; eventId: string }> }) {
@@ -18,6 +19,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
       .where(and(eq(calendarEvents.id, eventId), eq(calendarEvents.householdId, householdId), eq(calendarEvents.source, "app")))
       .returning({ id: calendarEvents.id });
     if (!deleted.length) throw new ApiError(404, "Event not found", "not_found");
+    signalHousehold(householdId);
     return { ok: true };
   });
 }

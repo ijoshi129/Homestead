@@ -5,6 +5,7 @@
 // it fetches from the household-scoped API and refreshes after mutations.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LIVE_EVENT } from "./live";
 
 type MutateFn = (path: string, method: string, body?: unknown) => Promise<unknown>;
 
@@ -50,7 +51,8 @@ function useHouseholdResource<T>(householdId: string, path: string) {
     const timer = setInterval(refetch, 45_000);
     window.addEventListener("focus", refetch);
     document.addEventListener("visibilitychange", refetch);
-    return () => { clearInterval(timer); window.removeEventListener("focus", refetch); document.removeEventListener("visibilitychange", refetch); };
+    window.addEventListener(LIVE_EVENT, refetch);
+    return () => { clearInterval(timer); window.removeEventListener("focus", refetch); document.removeEventListener("visibilitychange", refetch); window.removeEventListener(LIVE_EVENT, refetch); };
   }, [load]);
   return { data, error, reload: load };
 }
@@ -493,7 +495,9 @@ export function useHomePods(householdId: string) {
     };
     void load();
     const timer = setInterval(load, 60_000);
-    return () => { cancelled = true; clearInterval(timer); };
+    const onLive = () => void load();
+    window.addEventListener(LIVE_EVENT, onLive);
+    return () => { cancelled = true; clearInterval(timer); window.removeEventListener(LIVE_EVENT, onLive); };
   }, [householdId]);
   return pods;
 }

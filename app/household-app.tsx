@@ -4,6 +4,7 @@ import { BrandMark } from "./brand-mark";
 
 import { ArrowDownLeft, Bell, CalendarDays, Check, Clock, Copy, Download, FileText, House, Images, Menu, Paperclip, Plus, Settings, Trash2, UserPlus, Users, WalletCards, Wrench, X } from "lucide-react";
 import { DatesScreen, IssuesScreen, LeaseScreen, PhotosScreen, useHomePods } from "./tenancy-screens";
+import { ensureLiveStream, LIVE_EVENT } from "./live";
 import { useEffect, useMemo, useState } from "react";
 import { Basket, Car, FileX, ForkKnife, HandCoins, House as HouseDuotone, Lightbulb as LightbulbDuotone, Package as PackageDuotone, Repeat as RepeatDuotone, SealCheck, Shapes as ShapesDuotone, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { BILL_CATEGORIES, CATEGORY_LABELS, type BillCategory } from "@/lib/categories";
@@ -101,11 +102,14 @@ export function HouseholdApp() {
   // while it stays visible.
   useEffect(() => {
     if (!householdId) return;
+    ensureLiveStream(householdId);
     const refetch = () => { if (document.visibilityState === "visible") void refresh({ silent: true }); };
+    const onLive = () => void refresh({ silent: true });
     const timer = setInterval(refetch, 45_000);
     window.addEventListener("focus", refetch);
     document.addEventListener("visibilitychange", refetch);
-    return () => { clearInterval(timer); window.removeEventListener("focus", refetch); document.removeEventListener("visibilitychange", refetch); };
+    window.addEventListener(LIVE_EVENT, onLive);
+    return () => { clearInterval(timer); window.removeEventListener("focus", refetch); document.removeEventListener("visibilitychange", refetch); window.removeEventListener(LIVE_EVENT, onLive); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [householdId]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => { setToast(""); setAddAnother(false); }, 4000); return () => clearTimeout(timer); }, [toast]);

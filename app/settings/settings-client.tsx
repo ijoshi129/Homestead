@@ -1,6 +1,7 @@
 "use client";
 
 import { BrandMark } from "../brand-mark";
+import { ensureLiveStream } from "../live";
 
 import { ArrowLeft, Check, LogOut } from "lucide-react";
 import Link from "next/link";
@@ -47,6 +48,8 @@ export function SettingsClient() {
       setVapidPublicKey(settings?.vapidPublicKey ?? null);
     }).catch(() => setError("Your settings could not be loaded. Refresh to try again.")).finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => { if (householdId) ensureLiveStream(householdId); }, [householdId]);
 
   useEffect(() => { if (!savedNote) return; const timer = setTimeout(() => setSavedNote(""), 2600); return () => clearTimeout(timer); }, [savedNote]);
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
+import { signalHousehold } from "@/lib/events";
 import { auditLogs, householdMemberships, households, users } from "@/db/schema";
 import type { AuthenticatedUser } from "./auth";
 import { ApiError, clientIp, requireUuid } from "./http";
@@ -48,4 +49,7 @@ export async function validateMembershipIds(householdId: string, ids: string[]) 
 
 export async function writeAudit(request: NextRequest, user: AuthenticatedUser, action: string, entityType: string, entityId?: string, householdId?: string, metadata?: unknown) {
   await getDb().insert(auditLogs).values({ actorUserId: user.id, householdId, action, entityType, entityId, metadata, ipAddress: clientIp(request) });
+  // Every household mutation audits, which makes this the one choke point for
+  // live updates: ping the household's open SSE streams after the write lands.
+  if (householdId) signalHousehold(householdId);
 }
