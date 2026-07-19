@@ -4,7 +4,7 @@
 // ported from Latch onto the FairShare engine. Each screen owns its data:
 // it fetches from the household-scoped API and refreshes after mutations.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type MutateFn = (path: string, method: string, body?: unknown) => Promise<unknown>;
 
@@ -28,16 +28,30 @@ const firstName = (name: string) => name.split(/\s+/)[0] || name;
 function useHouseholdResource<T>(householdId: string, path: string) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
+  const hasData = useRef(false);
   const load = useCallback(async () => {
     try {
       const response = await fetch(`/api/households/${householdId}${path}`, { cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Could not load");
-      setData(body as T); setError("");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load"); }
+      hasData.current = true; setData(body as T); setError("");
+    } catch (cause) {
+      // A failed background refresh keeps showing the data we have; only a
+      // failed first load surfaces the error state.
+      if (!hasData.current) setError(cause instanceof Error ? cause.message : "Could not load");
+    }
   }, [householdId, path]);
+  // Same freshness contract as the money screens: refetch silently when the
+  // app regains focus, and poll gently while it stays visible.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- state lands after the fetch resolves, not synchronously
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    const refetch = () => { if (document.visibilityState === "visible") void load(); };
+    const timer = setInterval(refetch, 45_000);
+    window.addEventListener("focus", refetch);
+    document.addEventListener("visibilitychange", refetch);
+    return () => { clearInterval(timer); window.removeEventListener("focus", refetch); document.removeEventListener("visibilitychange", refetch); };
+  }, [load]);
   return { data, error, reload: load };
 }
 
