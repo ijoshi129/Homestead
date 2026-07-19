@@ -2,7 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  outputFileTracingIncludes: { "/*": ["./drizzle/**/*"] },
+  // drizzle: migrations must ship in the standalone build to run at boot.
+  // @img: the tracer misses sharp's libvips shared libraries, which breaks
+  // photo processing at runtime with ERR_DLOPEN_FAILED.
+  outputFileTracingIncludes: { "/*": ["./drizzle/**/*", "./node_modules/@img/**/*", "./node_modules/sharp/**/*"] },
   poweredByHeader: false,
   compress: true,
   async headers() {
