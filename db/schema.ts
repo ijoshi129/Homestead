@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { bigint, boolean, customType, index, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, customType, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { BillCategory } from "@/lib/categories";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType() { return "bytea"; } });
@@ -21,7 +21,7 @@ export const users = pgTable("users", {
   email: text("email").notNull(),
   displayName: text("display_name").notNull(),
   passwordHash: text("password_hash").notNull(),
-  themePreference: text("theme_preference").notNull().default("dark"),
+  themePreference: text("theme_preference").notNull().default("sage"),
   role: userRole("role").notNull().default("member"),
   status: userStatus("status").notNull().default("active"),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
@@ -257,6 +257,111 @@ export const loginAttempts = pgTable("login_attempts", {
   successful: boolean("successful").notNull(),
   attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("login_attempt_window_idx").on(table.email, table.ipAddress, table.attemptedAt)]);
+
+// ---- Homestead tenancy modules (ported from Latch) ----
+
+export const issueStatus = pgEnum("issue_status", ["open", "resolved"]);
+export const issueEntryKind = pgEnum("issue_entry_kind", ["note", "sent", "received", "status"]);
+export const photoKind = pgEnum("photo_kind", ["photo", "received"]);
+export const eventRecurrence = pgEnum("event_recurrence", ["none", "monthly", "quarterly", "yearly"]);
+export const eventSource = pgEnum("event_source", ["app", "ics"]);
+
+export const rooms = pgTable("rooms", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull().references(() => households.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [uniqueIndex("rooms_household_name_unique").on(table.householdId, table.name)]);
+
+export const issues = pgTable("issues", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull().references(() => households.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  location: text("location").notNull().default(""),
+  status: issueStatus("status").notNull().default("open"),
+  openedOn: date("opened_on").notNull(),
+  createdByUserId: uuid("created_by_user_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("issues_household_status_idx").on(table.householdId, table.status)]);
+
+export const issueEntries = pgTable("issue_entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
+  kind: issueEntryKind("kind").notNull(),
+  body: text("body").notNull().default(""),
+  method: text("method").notNull().default(""),
+  letter: text("letter").notNull().default(""),
+  entryOn: date("entry_on").notNull(),
+  createdByUserId: uuid("created_by_user_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("issue_entries_issue_idx").on(table.issueId, table.entryOn)]);
+
+export const photos = pgTable("photos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull().references(() => households.id, { onDelete: "cascade" }),
+  kind: photoKind("kind").notNull().default("photo"),
+  room: text("room").notNull().default(""),
+  caption: text("caption").notNull().default(""),
+  takenOn: date("taken_on").notNull(),
+  issueId: uuid("issue_id").references(() => issues.id, { onDelete: "set null" }),
+  contentType: text("content_type").notNull(),
+  sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+  data: bytea("data").notNull(),
+  thumb: bytea("thumb"),
+  createdByUserId: uuid("created_by_user_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("photos_household_taken_idx").on(table.householdId, table.takenOn), index("photos_issue_idx").on(table.issueId)]);
+
+export const calendarEvents = pgTable("calendar_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull().references(() => households.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  eventOn: date("event_on").notNull(),
+  recur: eventRecurrence("recur").notNull().default("none"),
+  note: text("note").notNull().default(""),
+  source: eventSource("source").notNull().default("app"),
+  icsUid: text("ics_uid"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("calendar_events_household_idx").on(table.householdId, table.eventOn),
+  uniqueIndex("calendar_events_ics_uid_unique").on(table.householdId, table.icsUid).where(sql`${table.icsUid} is not null`),
+]);
+
+export const tenancyDetails = pgTable("tenancy_details", {
+  householdId: uuid("household_id").primaryKey().references(() => households.id, { onDelete: "cascade" }),
+  address: text("address").notNull().default(""),
+  unit: text("unit").notNull().default(""),
+  depositCents: bigint("deposit_cents", { mode: "number" }).notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const leaseTerms = pgTable("lease_terms", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull().references(() => households.id, { onDelete: "cascade" }),
+  startOn: date("start_on").notNull(),
+  endOn: date("end_on").notNull(),
+  rentCents: bigint("rent_cents", { mode: "number" }).notNull(),
+  dueDay: integer("due_day").notNull().default(1),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("lease_terms_household_idx").on(table.householdId, table.startOn)]);
+
+export const contacts = pgTable("contacts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull().references(() => households.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  role: text("role").notNull().default(""),
+  org: text("org").notNull().default(""),
+  email: text("email").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("contacts_household_idx").on(table.householdId)]);
+
+export const householdKv = pgTable("household_kv", {
+  householdId: uuid("household_id").notNull().references(() => households.id, { onDelete: "cascade" }),
+  key: text("key").notNull(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.householdId, table.key] })]);
 
 export const usersRelations = relations(users, ({ many }) => ({ memberships: many(householdMemberships), sessions: many(sessions) }));
 export const householdsRelations = relations(households, ({ many }) => ({ memberships: many(householdMemberships), bills: many(bills) }));
