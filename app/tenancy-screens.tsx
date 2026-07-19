@@ -233,23 +233,34 @@ const OCC_TINT: Record<string, string> = { walkthrough: "sage", lease_end: "blus
 
 export function DatesScreen({ householdId, mutate, onToast, onPayTab }: { householdId: string; mutate: MutateFn; onToast: (message: string) => void; onPayTab: () => void }) {
   const [extended, setExtended] = useState(false);
-  const { data, error, reload } = useHouseholdResource<CalendarData>(householdId, `/calendar${extended ? "?extended=1" : ""}`);
+  const [monthOffset, setMonthOffset] = useState(0);
+  const today = todayIso();
+  const shifted = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + monthOffset, 1);
+  const shownMonth = `${shifted.getFullYear()}-${String(shifted.getMonth() + 1).padStart(2, "0")}`;
+  const browsing = monthOffset !== 0;
+  const { data, error, reload } = useHouseholdResource<CalendarData>(householdId, browsing ? `/calendar?month=${shownMonth}` : `/calendar${extended ? "?extended=1" : ""}`);
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState(""); const [eventOn, setEventOn] = useState(todayIso()); const [recur, setRecur] = useState("none"); const [note, setNote] = useState(""); const [busy, setBusy] = useState(false);
   if (error) return <p className="empty">{error}</p>;
   if (!data) return <div className="wide-card loading-card">Loading dates…</div>;
-  const today = todayIso();
   const marks = new Map(data.marks.map((mark) => [mark.date, mark.kind]));
-  // Monday-start grid over the current month.
-  const [year, month] = [Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1];
-  const first = new Date(year, month, 1);
+  // Monday-start grid over the shown month.
+  const [year, month] = [shifted.getFullYear(), shifted.getMonth()];
+  const first = shifted;
   const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
   const cells: Array<{ iso: string; day: number; dim: boolean }> = [];
   for (let index = 0; index < 42; index += 1) { const cell = new Date(start); cell.setDate(start.getDate() + index); const iso = `${cell.getFullYear()}-${String(cell.getMonth() + 1).padStart(2, "0")}-${String(cell.getDate()).padStart(2, "0")}`; cells.push({ iso, day: cell.getDate(), dim: cell.getMonth() !== month }); }
   while (cells.length > 35 && cells.slice(35).every((cell) => cell.dim)) cells.length = 35;
   return <div className="ledger-view">
     <div className="wide-card">
-      <div className="mh"><span className="m">{first.toLocaleDateString(undefined, { month: "long" })}</span><span className="y">{year}</span></div>
+      <div className="mh">
+        <button className="cal-nav" aria-label="Previous month" onClick={() => setMonthOffset((value) => value - 1)}>‹</button>
+        <span className="m">{first.toLocaleDateString(undefined, { month: "long" })} <span className="y">{year}</span></span>
+        <span style={{ display: "inline-flex", gap: 6 }}>
+          {browsing && <button className="cal-nav today-btn" onClick={() => setMonthOffset(0)}>today</button>}
+          <button className="cal-nav" aria-label="Next month" onClick={() => setMonthOffset((value) => value + 1)}>›</button>
+        </span>
+      </div>
       <div className="dategrid">
         {["MO", "TU", "WE", "TH", "FR", "SA", "SU"].map((dow) => <span className="dow" key={dow}>{dow}</span>)}
         {cells.map((cell) => <span key={cell.iso} className={`d ${cell.dim ? "dim" : ""} ${cell.iso === today ? "today" : marks.has(cell.iso) ? (marks.get(cell.iso) === "lease_end" ? "markr" : "mark") : ""}`}>{cell.day}</span>)}
@@ -260,10 +271,10 @@ export function DatesScreen({ householdId, mutate, onToast, onPayTab }: { househ
       <span><span className="t" style={{ display: "block" }}>{occurrence.title}</span>{(occurrence.note || occurrence.date < today) && <span className="s" style={{ display: "block" }}>{[occurrence.note, occurrence.date < today ? "past" : ""].filter(Boolean).join(" · ")}</span>}</span>
       {occurrence.source === "ics" ? <span className="rec">from calendar</span> : occurrence.kind === "walkthrough" ? <span className="rec">auto</span> : occurrence.recur !== "none" ? <span className="rec">{occurrence.recur}</span> : occurrence.kind === "custom" && occurrence.id ? <button className="rec" style={{ border: 0, cursor: "pointer" }} onClick={async () => { if (!confirm(`Remove “${occurrence.title}”?`)) return; try { await mutate(`/api/households/${householdId}/calendar/events/${occurrence.id}`, "DELETE"); await reload(); } catch (cause) { onToast(cause instanceof Error ? cause.message : "Could not remove"); } }}>remove</button> : null}
     </div>)}
-    {!data.occurrences.length && <p className="empty">Nothing on the calendar {extended ? "in the next six months" : "this month"}.</p>}
+    {!data.occurrences.length && <p className="empty">Nothing on the calendar {browsing ? `in ${first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}` : extended ? "in the next six months" : "this month"}.</p>}
     <div className="ledger-btnrow" style={{ marginTop: 14 }}>
-      <button className="ledger-btn ghost" onClick={() => setExtended((value) => !value)}>{extended ? "This month" : "See more · next 6 months"}</button>
-      <button className="ledger-btn solid" onClick={() => setAdding(true)}>Add a date</button>
+      {!browsing && <button className="ledger-btn ghost" onClick={() => setExtended((value) => !value)}>{extended ? "This month" : "See more · next 6 months"}</button>}
+      <button className="ledger-btn solid" onClick={() => { setEventOn(browsing ? `${shownMonth}-01` : todayIso()); setAdding(true); }}>Add a date</button>
     </div>
     <p className="ledger-note">Bills and rent live on the <button style={{ font: "inherit", color: "inherit", textDecoration: "underline", background: "none", border: 0, padding: 0, cursor: "pointer" }} onClick={onPayTab}>Pay tab</button>; a shared phone calendar can sync in under Lease &amp; contacts.</p>
     {adding && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAdding(false); }}><section className="modal" role="dialog" aria-modal="true"><div className="modal-header"><div><h2>Add a date</h2><p>Reminders go to everyone before it lands.</p></div><button className="icon-button" onClick={() => setAdding(false)}>✕</button></div><div className="modal-body">
