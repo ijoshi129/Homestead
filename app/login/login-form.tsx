@@ -39,7 +39,6 @@ export function LoginForm({ initialSetup }: { initialSetup: boolean }) {
   }
 
   return <main className="auth-shell"><section className="auth-card">
-    {/* eslint-disable-next-line @next/next/no-img-element */}
     <BrandMark size={54} className="auth-appicon" />
     <div className="auth-brand">Homestead</div>
     <p className="eyebrow">{setup ? "SECURE INITIAL SETUP" : "HOUSEHOLD LEDGER"}</p>

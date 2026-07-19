@@ -43,8 +43,8 @@ function useHouseholdResource<T>(householdId: string, path: string) {
   }, [householdId, path]);
   // Same freshness contract as the money screens: refetch silently when the
   // app regains focus, and poll gently while it stays visible.
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- state lands after the fetch resolves, not synchronously
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state lands after the fetch resolves, not synchronously
     void load();
     const refetch = () => { if (document.visibilityState === "visible") void load(); };
     const timer = setInterval(refetch, 45_000);
