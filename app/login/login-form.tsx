@@ -1,5 +1,7 @@
 "use client";
 
+import { BrandMark } from "../brand-mark";
+
 import { useEffect, useState } from "react";
 import { isThemeId } from "@/lib/themes";
 import { PasswordInput } from "@/app/password-input";
@@ -38,7 +40,7 @@ export function LoginForm({ initialSetup }: { initialSetup: boolean }) {
 
   return <main className="auth-shell"><section className="auth-card">
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img className="auth-appicon" src="/app-icon-192.png" alt="" width={54} height={54} />
+    <BrandMark size={54} className="auth-appicon" />
     <div className="auth-brand">Homestead</div>
     <p className="eyebrow">{setup ? "SECURE INITIAL SETUP" : "HOUSEHOLD LEDGER"}</p>
     <h1>{setup ? "Create the first administrator" : "Welcome back"}</h1>

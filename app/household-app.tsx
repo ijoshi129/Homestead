@@ -1,5 +1,7 @@
 "use client";
 
+import { BrandMark } from "./brand-mark";
+
 import { ArrowDownLeft, Bell, CalendarDays, Check, Clock, Copy, Download, FileText, House, Images, Menu, Paperclip, Plus, Settings, Trash2, UserPlus, Users, WalletCards, Wrench, X } from "lucide-react";
 import { DatesScreen, IssuesScreen, LeaseScreen, PhotosScreen, useHomePods } from "./tenancy-screens";
 import { useEffect, useMemo, useState } from "react";
@@ -221,12 +223,12 @@ export function HouseholdApp() {
   const title = tab === "home" ? (homeView === "bills" ? data?.household.name ?? "Bills" : homeView === "lease" ? "The lease" : `Hey, ${(session?.user.displayName ?? "").split(/\s+/)[0] || "there"}`) : TAB_LABELS[tab];
   const subtitle = tab === "home" ? (homeView === "bills" ? "Every bill in the household ledger." : homeView === "lease" ? "The state of the tenancy — edit under Settings." : "Money, the place, and what's coming up.") : tab === "pay" ? "Balances by person — settle up from here." : tab === "issues" ? "What's broken, and the paper trail on it." : tab === "photos" ? "The household's photo log and filed documents." : "Lease dates, reminders, and the shared calendar.";
 
-  if (loading && !session) return <main className="loading-screen"><img className="brand-mark img" src="/app-icon-192.png" alt="" width={29} height={29} /><p>Loading Homestead…</p></main>;
+  if (loading && !session) return <main className="loading-screen"><BrandMark /><p>Loading Homestead…</p></main>;
   if (session && !session.households.length) return <EmptyAccount user={session.user} onLogout={logout} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
-      <div className="brand"><img className="brand-mark img" src="/app-icon-192.png" alt="" width={29} height={29} /><span>Homestead</span></div>
+      <div className="brand"><BrandMark /><span>Homestead</span></div>
       <label className="household-switcher"><span className="house-avatar">{initials(data?.household.name ?? "House")}</span><span><small>Household</small><strong>{data?.household.name ?? "Loading…"}</strong></span>
         <select aria-label="Choose household" value={householdId} onChange={(e) => setHouseholdId(e.target.value)}>{session?.households.map((household) => <option key={household.id} value={household.id}>{household.name}</option>)}</select>
       </label>
@@ -992,4 +994,4 @@ function RecurringModal({ data, initial, close, save, remove }: { data: Househol
   </form></Modal>;
 }
 
-function EmptyAccount({ user, onLogout }: { user: User; onLogout: () => Promise<void> }) { return <main className="auth-shell"><section className="auth-card"><div className="auth-brand"><img className="brand-mark img" src="/app-icon-192.png" alt="" width={29} height={29} /><span>Homestead</span></div><span className="setup-icon"><WalletCards size={24} /></span><h1>No Household assigned</h1><p>Hello {user.displayName}. An administrator needs to add your account to a Household before financial data is available.</p><a className="secondary-button" href="/settings">User settings</a><button className="secondary-button" onClick={onLogout}>Sign out</button></section></main>; }
+function EmptyAccount({ user, onLogout }: { user: User; onLogout: () => Promise<void> }) { return <main className="auth-shell"><section className="auth-card"><div className="auth-brand"><BrandMark /><span>Homestead</span></div><span className="setup-icon"><WalletCards size={24} /></span><h1>No Household assigned</h1><p>Hello {user.displayName}. An administrator needs to add your account to a Household before financial data is available.</p><a className="secondary-button" href="/settings">User settings</a><button className="secondary-button" onClick={onLogout}>Sign out</button></section></main>; }
