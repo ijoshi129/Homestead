@@ -41,7 +41,7 @@ export function InviteClient({ token }: { token: string }) {
   if (loading) return <main className="loading-screen"><span className="brand-mark"><span className="roof" /><span className="door" /></span><p>Checking your invite…</p></main>;
 
   return <main className="auth-shell"><section className="auth-card">
-    <div className="auth-brand"><span className="brand-mark"><span className="roof" /><span className="door" /></span><span>FairShare</span></div>
+    <div className="auth-brand"><span className="brand-mark"><span className="roof" /><span className="door" /></span><span>Homestead</span></div>
     <span className="setup-icon">{invalid ? <Home size={24} /> : <UserPlus size={24} />}</span>
     {invalid ? <>
       <h1>Invite not available</h1>
@@ -65,7 +65,7 @@ export function InviteClient({ token }: { token: string }) {
         <label>Password<PasswordInput autoComplete="new-password" minLength={12} placeholder="12+ characters with upper, lower, and a number" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="primary-button" disabled={busy}>{busy ? "Creating account…" : "Create account and join"}</button>
-        <p className="auth-footnote">Already have a FairShare account? <a href="/login">Sign in first</a>, then open this invite link again.</p>
+        <p className="auth-footnote">Already have a Homestead account? <a href="/login">Sign in first</a>, then open this invite link again.</p>
       </form>}
     </>}
   </section></main>;

@@ -15,8 +15,8 @@ export function LoginForm({ initialSetup }: { initialSetup: boolean }) {
 
   // Pre-auth pages can't know the account theme; use the device's last-used one.
   useEffect(() => {
-    const saved = localStorage.getItem("fairshare-theme");
-    document.documentElement.dataset.theme = saved && isThemeId(saved) ? saved : "light";
+    const saved = localStorage.getItem("homestead-theme");
+    document.documentElement.dataset.theme = saved && isThemeId(saved) ? saved : "sage";
   }, []);
 
   async function submit(event: React.FormEvent) {
@@ -39,7 +39,7 @@ export function LoginForm({ initialSetup }: { initialSetup: boolean }) {
   return <main className="auth-shell"><section className="auth-card">
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img className="auth-appicon" src="/app-icon-192.png" alt="" width={54} height={54} />
-    <div className="auth-brand">FairShare</div>
+    <div className="auth-brand">Homestead</div>
     <p className="eyebrow">{setup ? "SECURE INITIAL SETUP" : "HOUSEHOLD LEDGER"}</p>
     <h1>{setup ? "Create the first administrator" : "Welcome back"}</h1>
     {setup && <p>Use the one-time setup token configured on your server.</p>}

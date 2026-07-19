@@ -47,7 +47,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ hou
     return new NextResponse(rows.join("\r\n") + "\r\n", {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="fairshare-export-${stamp}.csv"`,
+        "Content-Disposition": `attachment; filename="homestead-export-${stamp}.csv"`,
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",
       },

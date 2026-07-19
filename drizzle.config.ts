@@ -5,6 +5,6 @@ export default defineConfig({
   schema: "./db/schema.ts",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgresql://fairshare:fairshare@localhost:5432/fairshare",
+    url: process.env.DATABASE_URL ?? "postgresql://homestead:homestead@localhost:5432/homestead",
   },
 });

@@ -8,7 +8,7 @@ import { ApiError, assertSameOrigin, clientIp } from "./http";
 import { constantTimeEqual, randomToken, sha256 } from "./security";
 
 const SESSION_DAYS = 30;
-const cookieName = process.env.COOKIE_SECURE === "false" ? "fairshare_session" : "__Host-fairshare_session";
+const cookieName = process.env.COOKIE_SECURE === "false" ? "homestead_session" : "__Host-homestead_session";
 
 export type AuthenticatedUser = {
   id: string;

@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
     assertSameOrigin(request);
     if (await hasAnyUsers()) throw new ApiError(409, "Initial setup is already complete", "already_initialized");
     const input = await parseJson(request, bootstrapSchema);
-    const expected = process.env.FAIRSHARE_SETUP_TOKEN;
+    const expected = process.env.HOMESTEAD_SETUP_TOKEN ?? process.env.FAIRSHARE_SETUP_TOKEN;
     if (!expected || !constantTimeEqual(input.setupToken, expected)) throw new ApiError(403, "Invalid setup token", "invalid_setup_token");
     const passwordHash = await hashPassword(input.password);
     const [user] = await getDb().transaction(async (tx) => {

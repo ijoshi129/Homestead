@@ -5,14 +5,14 @@ import { clientIp, requireUuid } from "../lib/http";
 import { isAllowedPushEndpoint } from "../lib/push-security";
 
 test("clientIp ignores an untrusted X-Forwarded-For chain", () => {
-  const request = new NextRequest("https://fairshare.example.com", {
+  const request = new NextRequest("https://homestead.example.com", {
     headers: { "x-forwarded-for": "203.0.113.10", "x-real-ip": "198.51.100.20" },
   });
   assert.equal(clientIp(request), "198.51.100.20");
 });
 
 test("clientIp prefers the Cloudflare-authenticated connecting address", () => {
-  const request = new NextRequest("https://fairshare.example.com", {
+  const request = new NextRequest("https://homestead.example.com", {
     headers: { "cf-connecting-ip": "192.0.2.30", "x-real-ip": "198.51.100.20" },
   });
   assert.equal(clientIp(request), "192.0.2.30");

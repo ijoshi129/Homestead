@@ -1,4 +1,4 @@
-const CACHE_NAME = "fairshare-static-v3";
+const CACHE_NAME = "homestead-static-v3";
 const SAFE_STATIC = ["/manifest.webmanifest", "/app-icon-192.png", "/app-icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
@@ -18,7 +18,7 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("push", (event) => {
   const payload = event.data ? event.data.json() : {};
-  event.waitUntil(self.registration.showNotification(payload.title || "FairShare", {
+  event.waitUntil(self.registration.showNotification(payload.title || "Homestead", {
     body: payload.body || "There’s a new update in your Household.",
     icon: "/favicon.svg",
     badge: "/favicon.svg",

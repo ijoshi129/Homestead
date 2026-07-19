@@ -9,14 +9,14 @@ import postgres from "postgres";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
-  console.error("DATABASE_URL is required, for example postgresql://fairshare:password@127.0.0.1:5432/fairshare");
+  console.error("DATABASE_URL is required, for example postgresql://homestead:password@127.0.0.1:5432/homestead");
   process.exit(1);
 }
 
 const sql = postgres(url, { max: 1, connect_timeout: 10, prepare: false });
 try {
   await migrate(drizzle(sql), { migrationsFolder: `${process.cwd()}/drizzle` });
-  console.log("FairShare database migrations are up to date.");
+  console.log("Homestead database migrations are up to date.");
 } finally {
   await sql.end();
 }

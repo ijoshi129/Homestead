@@ -5,11 +5,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN ?? "http://localhost:3000"),
-  title: { default: "FairShare — Household expenses", template: "%s · FairShare" },
+  title: { default: "Homestead — Household expenses", template: "%s · Homestead" },
   description: "Shared household bills and balances, made clear.",
-  applicationName: "FairShare",
+  applicationName: "Homestead",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "FairShare" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Homestead" },
   formatDetection: { telephone: false },
   robots: { index: false, follow: false, noarchive: true, noimageindex: true },
   icons: {
@@ -21,13 +21,13 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "FairShare",
+    title: "Homestead",
     description: "Shared household bills, made clear.",
     type: "website",
     url: "/",
-    images: [{ url: "/og-dark.png", width: 1536, height: 1024, alt: "FairShare household expense dashboard in dark mode" }],
+    images: [{ url: "/og-dark.png", width: 1536, height: 1024, alt: "Homestead household expense dashboard in dark mode" }],
   },
-  twitter: { card: "summary_large_image", title: "FairShare", description: "Shared household bills, made clear.", images: ["/og-dark.png"] },
+  twitter: { card: "summary_large_image", title: "Homestead", description: "Shared household bills, made clear.", images: ["/og-dark.png"] },
 };
 
 export const viewport: Viewport = {
@@ -40,5 +40,5 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await connection();
-  return <html lang="en" data-theme="light" suppressHydrationWarning><body>{children}<ServiceWorkerRegistration /></body></html>;
+  return <html lang="en" data-theme="sage" suppressHydrationWarning><body>{children}<ServiceWorkerRegistration /></body></html>;
 }

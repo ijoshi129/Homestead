@@ -10,11 +10,11 @@ type SessionData = { user: { id: string; email: string; displayName: string; rol
 type NotificationPrefs = { billsEnabled: boolean; paymentsEnabled: boolean; balanceChangesEnabled: boolean };
 
 const initials = (name: string) => name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-const applyTheme = (next: string) => { document.documentElement.dataset.theme = next; localStorage.setItem("fairshare-theme", next); };
+const applyTheme = (next: string) => { document.documentElement.dataset.theme = next; localStorage.setItem("homestead-theme", next); };
 
 export function SettingsClient() {
   const [session, setSession] = useState<SessionData | null>(null);
-  const [theme, setTheme] = useState<ThemeId>("dark");
+  const [theme, setTheme] = useState<ThemeId>("sage");
   const [preferences, setPreferences] = useState<NotificationPrefs>({ billsEnabled: true, paymentsEnabled: true, balanceChangesEnabled: true });
   const [vapidPublicKey, setVapidPublicKey] = useState<string | null>(null);
   const [pushSupported, setPushSupported] = useState<boolean | null>(null);
@@ -29,12 +29,12 @@ export function SettingsClient() {
   const [passwordBusy, setPasswordBusy] = useState(false);
 
   useEffect(() => {
-    applyTheme("dark");
+    applyTheme("sage");
     Promise.all([fetch("/api/session", { cache: "no-store" }), fetch("/api/settings", { cache: "no-store" })]).then(async ([sessionResponse, settingsResponse]) => {
       if (sessionResponse.status === 401) { location.href = "/login"; return; }
       setSession(await sessionResponse.json() as SessionData);
       const settings = settingsResponse.ok ? await settingsResponse.json() : null;
-      const savedTheme: ThemeId = isThemeId(settings?.account?.themePreference) ? settings.account.themePreference : "light";
+      const savedTheme: ThemeId = isThemeId(settings?.account?.themePreference) ? settings.account.themePreference : "sage";
       setTheme(savedTheme);
       applyTheme(savedTheme);
       if (settings?.notifications) setPreferences({ billsEnabled: settings.notifications.billsEnabled, paymentsEnabled: settings.notifications.paymentsEnabled, balanceChangesEnabled: settings.notifications.balanceChangesEnabled });
@@ -140,8 +140,8 @@ export function SettingsClient() {
 
   return <div className="settings-shell">
     <header className="settings-topbar">
-      <Link className="settings-back" href="/"><ArrowLeft size={17} /> Back to FairShare</Link>
-      <div className="brand"><span className="brand-mark"><span className="roof" /><span className="door" /></span><span>FairShare</span></div>
+      <Link className="settings-back" href="/"><ArrowLeft size={17} /> Back to Homestead</Link>
+      <div className="brand"><span className="brand-mark"><span className="roof" /><span className="door" /></span><span>Homestead</span></div>
     </header>
     <main className="settings-wrap">
       {error && <div className="error-banner">{error}<button onClick={() => setError("")}>Dismiss</button></div>}
@@ -179,9 +179,9 @@ export function SettingsClient() {
               <label className="srow"><span><strong>Bills and material edits</strong><small>New, edited, finalized, and recurring bills</small></span><input type="checkbox" checked={preferences.billsEnabled} onChange={() => void togglePreference("billsEnabled")} /></label>
               <label className="srow"><span><strong>Payments involving you</strong><small>Bill-specific and general repayments</small></span><input type="checkbox" checked={preferences.paymentsEnabled} onChange={() => void togglePreference("paymentsEnabled")} /></label>
               <label className="srow"><span><strong>Balance changes</strong><small>Reminders and meaningful changes to what you owe or are owed</small></span><input type="checkbox" checked={preferences.balanceChangesEnabled} onChange={() => void togglePreference("balanceChangesEnabled")} /></label>
-              {!vapidPublicKey ? <div className="srow snote"><span><strong>Push notifications need server setup</strong><small>The FairShare operator must set <code>VAPID_SUBJECT</code>, <code>VAPID_PUBLIC_KEY</code>, and <code>VAPID_PRIVATE_KEY</code>, then restart FairShare.</small></span></div>
-                : pushSupported === false ? <div className="srow snote"><span><strong>This browser cannot receive Web Push</strong><small>On iPhone or iPad, install FairShare to the Home Screen and open the installed app before enabling push.</small></span></div>
-                : <label className="srow"><span><strong>Push on this device</strong><small>{pushPermission === "denied" ? "Blocked in browser or device settings" : pushEnabled ? "Notifications can appear when FairShare is closed" : "Enable alerts from this browser or installed app"}</small></span><input type="checkbox" checked={pushEnabled} disabled={pushBusy || pushSupported !== true} onChange={() => void togglePush()} /></label>}
+              {!vapidPublicKey ? <div className="srow snote"><span><strong>Push notifications need server setup</strong><small>The Homestead operator must set <code>VAPID_SUBJECT</code>, <code>VAPID_PUBLIC_KEY</code>, and <code>VAPID_PRIVATE_KEY</code>, then restart Homestead.</small></span></div>
+                : pushSupported === false ? <div className="srow snote"><span><strong>This browser cannot receive Web Push</strong><small>On iPhone or iPad, install Homestead to the Home Screen and open the installed app before enabling push.</small></span></div>
+                : <label className="srow"><span><strong>Push on this device</strong><small>{pushPermission === "denied" ? "Blocked in browser or device settings" : pushEnabled ? "Notifications can appear when Homestead is closed" : "Enable alerts from this browser or installed app"}</small></span><input type="checkbox" checked={pushEnabled} disabled={pushBusy || pushSupported !== true} onChange={() => void togglePush()} /></label>}
             </div>
           </section>
         </div>

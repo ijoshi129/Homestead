@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "FairShare — Household expenses",
-    short_name: "FairShare",
+    name: "Homestead — Household expenses",
+    short_name: "Homestead",
     description: "Shared household bills and balances, made clear.",
     start_url: "/",
     display: "standalone",

@@ -10,13 +10,16 @@ export function proxy(request: NextRequest) {
     "frame-ancestors 'none'",
     "object-src 'none'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' 'nonce-${nonce}'${isDevelopment ? " 'unsafe-inline'" : ""}`,
+    // No nonce here: a nonce makes browsers ignore 'unsafe-inline', which blocks
+    // React style attributes. Scripts stay nonce-gated below.
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     "connect-src 'self'",
     "manifest-src 'self'",
     "worker-src 'self' blob:",
-    ...(!isDevelopment ? ["upgrade-insecure-requests"] : []),
+    // upgrade-insecure-requests bricks plain-HTTP deployments (assets fail) — only send it when the app is actually served over HTTPS.
+    ...(!isDevelopment && (process.env.APP_ORIGIN ?? "").startsWith("https://") ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 
   const requestHeaders = new Headers(request.headers);
