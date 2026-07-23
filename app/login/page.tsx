@@ -5,5 +5,7 @@ import { LoginForm } from "./login-form";
 export default async function LoginPage() {
   const user = await getCurrentUser();
   if (user) redirect(user.role === "administrator" ? "/admin" : "/");
-  return <LoginForm initialSetup={!(await hasAnyUsers())} />;
+  // Before the first account exists, send people to the guided setup wizard.
+  if (!(await hasAnyUsers())) redirect("/onboarding");
+  return <LoginForm initialSetup={false} />;
 }
