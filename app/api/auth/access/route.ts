@@ -13,8 +13,15 @@ function safeNext(raw: string | null): string {
   return raw;
 }
 
+// Redirects must land on the public origin, not the container's internal bind
+// host (HOSTNAME:PORT), which the browser can't reach. Prefer APP_ORIGIN.
+function publicBase(request: NextRequest): string {
+  return process.env.APP_ORIGIN?.replace(/\/$/, "") || new URL(request.url).origin;
+}
+
 export async function GET(request: NextRequest) {
-  const loginUrl = new URL("/login", request.url);
+  const base = publicBase(request);
+  const loginUrl = new URL("/login", base);
   const token = request.headers.get("cf-access-jwt-assertion") ?? request.cookies.get("CF_Authorization")?.value ?? null;
 
   const claims = await verifyAccessJwt(token);
@@ -24,7 +31,7 @@ export async function GET(request: NextRequest) {
   if (!user || user.status !== "active") return NextResponse.redirect(loginUrl);
 
   const next = user.role === "administrator" ? "/admin" : safeNext(new URL(request.url).searchParams.get("next"));
-  const response = NextResponse.redirect(new URL(next, request.url));
+  const response = NextResponse.redirect(new URL(next, base));
   response.headers.set("Cache-Control", "private, no-store");
   await getDb().update(users).set({ lastLoginAt: new Date(), updatedAt: new Date() }).where(eq(users.id, user.id));
   await createSession(user.id, request, response);
