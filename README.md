@@ -126,9 +126,15 @@ docker compose up -d
 
 The database sets itself up automatically on first start. The app listens on `127.0.0.1:3000`; put your own HTTPS reverse proxy (Caddy, Nginx, Cloudflare Tunnel, etc.) in front of it.
 
-**4. Create the first account**
+**4. Set up your household**
 
-Open the app in your browser. On the very first visit you'll see a setup screen. Enter your `HOMESTEAD_SETUP_TOKEN`, your email, and a strong password (12+ characters with an uppercase letter, a lowercase letter, and a number). That screen disables itself forever once the first account exists. From there you create the two housemate logins and their household.
+Open the app in your browser. On the very first visit you're taken to a short setup wizard that walks you through it:
+
+1. **Your admin account** — enter your `HOMESTEAD_SETUP_TOKEN`, your name, email, and a strong password (12+ characters with an uppercase letter, a lowercase letter, and a number).
+2. **Your household** — name it and pick a currency and time zone.
+3. **Your two housemates** — add each person with a starter password they can change after signing in.
+
+The admin account manages logins and households but stays out of the money. Once the first account exists, the wizard steps aside and the app goes to the normal login. Your housemates set the lease dates and add the first bill once they sign in.
 
 **5. Reminders (optional but recommended)**
 
