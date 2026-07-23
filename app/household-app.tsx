@@ -27,7 +27,7 @@ type ClaimLine = { billId: string; billName?: string; amountCents: number };
 type Claim = { id: string; debtorUserId: string; creditorUserId: string; debtorName?: string; creditorName?: string; amountCents: number; note?: string | null; createdAt: string; lines?: ClaimLine[] };
 type Recurring = { id: string; name: string; category: BillCategory; expectedAmountCents: number | null; cadence: "weekly" | "monthly" | "quarterly" | "yearly"; nextOccurrence: string; allocationMethod: "equal" | "percentage" | "fixed"; templateConfig: { contributions: Array<{ userId: string; amountCents: number }>; allocations: Array<{ userId: string; amountCents: number; percentageBasisPoints?: number }> }; active: boolean };
 type HouseholdData = { household: HouseholdListItem & { timezone: string }; members: Member[]; bills: Bill[]; balances: Balance[]; simplifiedBalances: Balance[]; payments: Payment[]; closures: Closure[]; claims: Claim[]; recurring: Recurring[] };
-type SessionData = { user: User; csrfToken: string; households: HouseholdListItem[] };
+type SessionData = { user: User; csrfToken: string; households: HouseholdListItem[]; cfAccessLogout?: string | null };
 type NotificationItem = { id: string; type: string; title: string; body: string; targetPath: string | null; readAt: string | null; createdAt: string };
 type BillComment = { id: string; authorUserId: string; authorName: string; body: string; createdAt: string };
 type BillAttachment = { id: string; fileName: string; contentType: string; sizeBytes: number; uploadedByUserId: string; uploadedByName: string; createdAt: string };
@@ -71,7 +71,7 @@ export function HouseholdApp() {
     const savedTheme = localStorage.getItem("homestead-theme");
     document.documentElement.dataset.theme = savedTheme && isThemeId(savedTheme) ? savedTheme : "sage";
     Promise.all([fetch("/api/session", { cache: "no-store" }), fetch("/api/settings", { cache: "no-store" })]).then(async ([sessionResponse, settingsResponse]) => {
-      if (sessionResponse.status === 401) { location.href = "/login"; return; }
+      if (sessionResponse.status === 401) { location.href = "/"; return; }
       const sessionData = await sessionResponse.json() as SessionData;
       const settings = settingsResponse.ok ? await settingsResponse.json() : null;
       setSession(sessionData);
@@ -215,7 +215,7 @@ export function HouseholdApp() {
   }
 
   async function logout() {
-    try { await mutate("/api/auth/logout", "POST"); } finally { location.href = "/login"; }
+    try { await mutate("/api/auth/logout", "POST"); } finally { location.href = session?.cfAccessLogout ?? "/login"; }
   }
 
   async function install() {
