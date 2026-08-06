@@ -215,7 +215,11 @@ export function HouseholdApp() {
   }
 
   async function logout() {
-    try { await mutate("/api/auth/logout", "POST"); } finally { location.href = session?.cfAccessLogout ?? "/login"; }
+    // Clear only the Homestead session and return to the app login. We deliberately
+    // do NOT bounce through the Cloudflare Access logout: clearing the edge session
+    // forces a fresh Google re-auth, and on Safari that handshake can loop past the
+    // browser's redirect limit. Staying Cloudflare-authenticated avoids the loop.
+    try { await mutate("/api/auth/logout", "POST"); } finally { location.href = "/login"; }
   }
 
   async function install() {
